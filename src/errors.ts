@@ -48,6 +48,14 @@ export const ErrorCode = {
   UnservedProofUnavailable: "UnservedProofUnavailable",
   AttestationMismatch: "AttestationMismatch",
   TimeoutNotReached: "TimeoutNotReached",
+  // UnservedProofVerifier (IF-D8 v0.3)
+  BadAttestation: "BadAttestation",
+  UnservedProofRejected: "UnservedProofRejected",
+  ChannelServed: "ChannelServed",
+  ChannelUnserved: "ChannelUnserved",
+  UnservedSpent: "UnservedSpent",
+  NotAConflict: "NotAConflict",
+  VerifierFrozen: "VerifierFrozen",
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 

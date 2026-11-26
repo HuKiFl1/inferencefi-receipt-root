@@ -3,6 +3,7 @@ import { ErrorCode, fail } from "../errors.js";
 import type { FlopReceiptRootModel } from "../format/receiptRoot.js";
 import { type Settlement, leafOf } from "../format/settlement.js";
 import { type CallContext, requireAddress, requireChain } from "./context.js";
+import type { ServedRegistry } from "./unservedVerifier.js";
 import { type Payouts, earliestReclaimHeight, waterfall } from "./waterfall.js";
 
 export type ReclaimPolicy = "channel-parties" | "anyone";
@@ -14,6 +15,10 @@ export interface MinterParams {
   /** Flop `W`: challenge window blocks. */
   readonly challengeWindowBlocks: bigint;
   readonly reclaimPolicy: ReclaimPolicy;
+  /** This minter's address, which the unserved verifier spends against. */
+  readonly address?: Hex;
+  /** Where a redeem records its channel as served (the UnservedProofVerifier). */
+  readonly served?: ServedRegistry;
 }
 
 /**
@@ -65,10 +70,10 @@ export interface UnservedFacts {
  * last finalized state is (h, owed)". Candidates are listed in DESIGN.md §6.
  */
 export interface UnservedAttestor {
-  verifyUnserved(genesis: Hex, channelId: Hex, epoch: bigint, attestation: Hex): UnservedFacts;
+  verifyUnserved(genesis: Hex, channelId: Hex, epoch: bigint, attestation: Hex, consumer?: Hex): UnservedFacts;
 }
 
-/** STUB. No such attestation exists yet, so reclaim fails closed. */
+/** STUB, kept for the v2 vectors. Superseded by `UnservedProofVerifierModel` (v0.3). */
 export const UNSERVED_ATTESTOR_STUB: UnservedAttestor = {
   verifyUnserved() {
     fail(ErrorCode.UnservedProofUnavailable, "no completeness / unserved attestation exists for flop-receipt-root v0.3.2");
@@ -154,6 +159,7 @@ export class OmerMinterConsumerModel {
     if (s.settledBlock < lock.minFlopBlock) fail(ErrorCode.SettlementTooOld, `settled at ${s.settledBlock} < ${lock.minFlopBlock}`);
     if (s.aggregateGn === 0n) fail(ErrorCode.NotServed, "settlement carries no compute");
     if (!this.#roots.verify(epoch, s, proof)) fail(ErrorCode.ProofRejected, `settlement not proven in epoch ${epoch}`);
+    this.params.served?.recordServed(epoch, s, proof);
     const owed = (s.aggregateGn * lock.omerPerGnNum) / lock.omerPerGnDen;
     return this.#settle(lock, "redeem", owed, epoch, leafOf(s));
   }
@@ -167,7 +173,7 @@ export class OmerMinterConsumerModel {
     if (this.#roots.frozen) fail(ErrorCode.RootsFrozen, "receipt root contract is frozen");
     const latest = this.#roots.lastEpoch;
     if (latest === 0n || epoch !== latest) fail(ErrorCode.StaleRoot, `reclaim must use the latest epoch ${latest}`);
-    const facts = this.#attestor.verifyUnserved(this.#roots.genesis, lock.channelId, epoch, attestation);
+    const facts = this.#attestor.verifyUnserved(this.#roots.genesis, lock.channelId, epoch, attestation, this.params.address);
     const checkpoint = this.#roots.epochs(epoch)!.toBlock;
     const opensAt = earliestReclaimHeight(facts.lastFinalizedHeight, this.params.stalenessBlocks, this.params.challengeWindowBlocks);
     if (checkpoint < opensAt) fail(ErrorCode.TimeoutNotReached, `checkpoint ${checkpoint} < ${opensAt}`);

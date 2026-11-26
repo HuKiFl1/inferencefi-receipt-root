@@ -5,6 +5,7 @@ import type { FlopReceiptRootModel } from "../format/receiptRoot.js";
 import { jobIdOf } from "../format/jobId.js";
 import { leafOf } from "../format/settlement.js";
 import { type CallContext, requireAddress, requireChain } from "./context.js";
+import type { ServedRegistry } from "./unservedVerifier.js";
 
 export interface PoolConfig {
   readonly poolId: Hex;
@@ -17,6 +18,8 @@ export interface HookParams {
   /** Only this caller may tag jobs (the v4 PoolManager, in a real hook). */
   readonly poolManager: Hex;
   readonly pools: readonly PoolConfig[];
+  /** v0.3: record every tagged channel as served, so it can never be reclaimed (and refuse unserved ones). */
+  readonly served?: ServedRegistry;
 }
 
 export interface TaggedJob {
@@ -63,6 +66,7 @@ export class ReceiptJobHookModel {
     const jobId = jobIdOf(d.settlement);
     const bound = this.#poolOf.get(jobId);
     if (bound !== undefined && bound !== poolId) fail(ErrorCode.JobBoundElsewhere, `job ${jobId} belongs to pool ${bound}`);
+    this.params.served?.recordServed(d.epoch, d.settlement, d.proof);
     this.#poolOf.set(jobId, poolId);
     this.#epochOf.set(jobId, d.epoch);
     return { jobId, epoch: d.epoch, poolId };
