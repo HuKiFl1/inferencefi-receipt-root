@@ -102,9 +102,9 @@ export function settle(o: SettleOpts): Settlement {
 
 // ---------------------------------------------------------------- JSON helpers
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
-function toJson(v: unknown): Json {
+export function toJson(v: unknown): Json {
   if (typeof v === "bigint") return v.toString();
   if (typeof v === "number") {
     if (!Number.isSafeInteger(v)) throw new Error(`cannot serialize number ${v}`);
@@ -121,13 +121,13 @@ function toJson(v: unknown): Json {
   throw new Error(`cannot serialize ${typeof v}`);
 }
 
-function expectEqual(what: string, got: unknown, want: unknown): void {
+export function expectEqual(what: string, got: unknown, want: unknown): void {
   const g = JSON.stringify(toJson(got));
   const w = JSON.stringify(toJson(want));
   if (g !== w) throw new Error(`vector expectation failed: ${what}\n  got:  ${g}\n  want: ${w}`);
 }
 
-function outcome(fn: () => void): string {
+export function outcome(fn: () => void): string {
   try {
     fn();
     return "OK";
@@ -138,7 +138,7 @@ function outcome(fn: () => void): string {
 }
 
 /** Solidity error signatures, so Foundry can compare the 4-byte selector of a revert. */
-const ERROR_SIGNATURES: Record<string, string> = {
+export const ERROR_SIGNATURES: Record<string, string> = {
   IsFrozen: "IsFrozen()",
   WrongGenesis: "WrongGenesis(bytes32)",
   WrongEpoch: "WrongEpoch(uint64,uint64)",
@@ -154,7 +154,7 @@ export function selectorOf(code: string): Hex {
   return bytesToHex(keccak256(utf8(sig)).subarray(0, 4));
 }
 
-const flip = (h: Hex): Hex => `${h.slice(0, -1)}${h.endsWith("0") ? "1" : "0"}` as Hex;
+export const flip = (h: Hex): Hex => `${h.slice(0, -1)}${h.endsWith("0") ? "1" : "0"}` as Hex;
 
 // ---------------------------------------------------------------- static sections
 
@@ -296,8 +296,8 @@ export class MockUnservedAttestor implements UnservedAttestor {
 type RewardsKey = "sum" | "latest";
 type MinterKey = "stub" | "attested";
 /** [owed, toProvider, toLender, toPayer, overrun, lenderShortfall] */
-type PayoutTuple = readonly [bigint, bigint, bigint, bigint, bigint, bigint];
-const tuple = (s: Settled): PayoutTuple => [s.owed, s.toProvider, s.toLender, s.toPayer, s.overrun, s.lenderShortfall];
+export type PayoutTuple = readonly [bigint, bigint, bigint, bigint, bigint, bigint];
+export const tuple = (s: Settled): PayoutTuple => [s.owed, s.toProvider, s.toLender, s.toPayer, s.overrun, s.lenderShortfall];
 
 type Step =
   | { op: "submit"; note: string; msg: RootMsg; quorum: boolean; expect: string }
@@ -309,10 +309,10 @@ type Step =
   | { op: "redeem"; note: string; chainId: bigint; caller: Hex; consumer: MinterKey; lockId: Hex; epoch: bigint; settlement: Settlement; proof: readonly Hex[]; expect: string; payouts?: PayoutTuple }
   | { op: "reclaim"; note: string; chainId: bigint; caller: Hex; consumer: MinterKey; lockId: Hex; epoch: bigint; attestation: Hex; expect: string; payouts?: PayoutTuple };
 
-const O = (n: bigint) => n * OMER_UNIT;
-const GN_PRICE = 10n ** 15n; // 0.001 OMER per G_n
+export const O = (n: bigint) => n * OMER_UNIT;
+export const GN_PRICE = 10n ** 15n; // 0.001 OMER per G_n
 
-function lock(name: string, ch: string, o: Partial<LockInput> = {}): LockInput {
+export function lock(name: string, ch: string, o: Partial<LockInput> = {}): LockInput {
   return {
     lockId: label(`lock/${name}`),
     channelId: label(`channel/${ch}`),

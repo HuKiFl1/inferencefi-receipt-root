@@ -41,6 +41,22 @@ export class UnservedProofVerifierModel implements UnservedAttestor, ServedRegis
     this.#roots = roots;
   }
 
+  checkpoint(): () => void {
+    const served = new Set(this.#served);
+    const unserved = new Map(this.#unserved);
+    const spent = new Set(this.#spent);
+    const frozen = this.#frozen;
+    return () => {
+      this.#served.clear();
+      for (const c of served) this.#served.add(c);
+      this.#unserved.clear();
+      for (const [c, l] of unserved) this.#unserved.set(c, l);
+      this.#spent.clear();
+      for (const k of spent) this.#spent.add(k);
+      this.#frozen = frozen;
+    };
+  }
+
   get frozen(): boolean {
     return this.#frozen;
   }

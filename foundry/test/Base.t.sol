@@ -13,7 +13,11 @@ abstract contract Base is Test {
     address[] internal attesters;
 
     function _load() internal {
-        json = vm.readFile("../vectors/if-d8-v2.json");
+        _loadFrom("../vectors/if-d8-v2.json");
+    }
+
+    function _loadFrom(string memory path) internal {
+        json = vm.readFile(path);
         for (uint256 i; i < 3; ++i) {
             keys[i] = uint256(keccak256(bytes(string.concat("inferencefi-receipt-root test attester ", vm.toString(i)))));
         }

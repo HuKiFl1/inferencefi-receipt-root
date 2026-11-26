@@ -67,10 +67,17 @@ export interface UnservedFacts {
  * The missing piece for reclaim. A Settled-only root cannot show that a
  * channel was NOT served: no leaf proves an absence. Something else has to
  * attest "as of epoch e's checkpoint, channel c has no Settled event and its
- * last finalized state is (h, owed)". Candidates are listed in DESIGN.md §6.
+ * last finalized state is (h, owed)". v0.3 proposes an unserved leaf kind for
+ * this (DESIGN.md §11); `UnservedProofVerifierModel` verifies it.
  */
 export interface UnservedAttestor {
   verifyUnserved(genesis: Hex, channelId: Hex, epoch: bigint, attestation: Hex, consumer?: Hex): UnservedFacts;
+  /**
+   * For a stateful attestor: returns a function that undoes every change made
+   * since, so a reclaim that fails after the attestor ran leaves no trace, as
+   * the EVM revert of the whole call does.
+   */
+  checkpoint?(): () => void;
 }
 
 /** STUB, kept for the v2 vectors. Superseded by `UnservedProofVerifierModel` (v0.3). */
@@ -173,10 +180,16 @@ export class OmerMinterConsumerModel {
     if (this.#roots.frozen) fail(ErrorCode.RootsFrozen, "receipt root contract is frozen");
     const latest = this.#roots.lastEpoch;
     if (latest === 0n || epoch !== latest) fail(ErrorCode.StaleRoot, `reclaim must use the latest epoch ${latest}`);
-    const facts = this.#attestor.verifyUnserved(this.#roots.genesis, lock.channelId, epoch, attestation, this.params.address);
-    const checkpoint = this.#roots.epochs(epoch)!.toBlock;
-    const opensAt = earliestReclaimHeight(facts.lastFinalizedHeight, this.params.stalenessBlocks, this.params.challengeWindowBlocks);
-    if (checkpoint < opensAt) fail(ErrorCode.TimeoutNotReached, `checkpoint ${checkpoint} < ${opensAt}`);
-    return this.#settle(lock, "reclaim", facts.owed, epoch, ZERO32);
+    const undo = this.#attestor.checkpoint?.();
+    try {
+      const facts = this.#attestor.verifyUnserved(this.#roots.genesis, lock.channelId, epoch, attestation, this.params.address);
+      const checkpoint = this.#roots.epochs(epoch)!.toBlock;
+      const opensAt = earliestReclaimHeight(facts.lastFinalizedHeight, this.params.stalenessBlocks, this.params.challengeWindowBlocks);
+      if (checkpoint < opensAt) fail(ErrorCode.TimeoutNotReached, `checkpoint ${checkpoint} < ${opensAt}`);
+      return this.#settle(lock, "reclaim", facts.owed, epoch, ZERO32);
+    } catch (e) {
+      undo?.();
+      throw e;
+    }
   }
 }
