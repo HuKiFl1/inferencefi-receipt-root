@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-/// @notice The missing piece for reclaim. A Settled-only receipt root cannot show that a channel was
-///         NOT served: no leaf proves an absence. An implementation must attest, for `genesis` and
-///         the checkpoint of `epoch`, that `channelId` has no Settled event and that its last
-///         finalized Flop state is at `lastFinalizedHeight` with `owed` OMER due to the provider.
-///         It reverts if it cannot. No such attestation exists for flop-receipt-root v0.3.2.
+/// @notice Proves that a channel was NOT served, for OmerMinter's reclaim. An implementation must show,
+///         for `genesis` and an epoch at or before the checkpoint `epoch`, that `channelId` closed on
+///         FLOP with no Settled event, and return the height of its last finalized state and the OMER
+///         still owed to the provider. It reverts if it cannot.
+/// @dev Not `view` since v0.3: `UnservedProofVerifier` spends the proof (once per caller and channel)
+///      and records the channel as unserved. Stricter implementations (`view`, `pure`) still conform.
 interface IUnservedAttestor {
     function verifyUnserved(bytes32 genesis, bytes32 channelId, uint64 epoch, bytes calldata attestation)
         external
-        view
         returns (uint64 lastFinalizedHeight, uint128 owed);
 }

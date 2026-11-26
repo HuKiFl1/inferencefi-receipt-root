@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
+import {IServedRegistry} from "./IServedRegistry.sol";
 
 /// @title ReceiptJobHook (reference, IF-D8)
 /// @notice The jobId mapping of an Inference Finance swap hook on top of FlopReceiptRoot 19042c3.
@@ -19,12 +20,22 @@ contract ReceiptJobHook {
         bytes32[] modelHashes;
     }
 
+    /// @dev Grouped so the constructor ABI decoder stays within the legacy code generator's stack.
+    struct Deployment {
+        FlopReceiptRoot roots;
+        uint256 evmChainId;
+        address poolManager;
+        IServedRegistry served;
+    }
+
     /// @dev Same value as FlopReceiptRoot.JOB_ID_TAG: keccak256 of the UTF-8 bytes, not ABI-encoded.
     bytes32 public constant JOB_ID_TAG = keccak256("FlopReceiptRoot.jobId.v1");
 
     FlopReceiptRoot public immutable ROOTS;
     uint256 public immutable EVM_CHAIN_ID;
     address public immutable POOL_MANAGER;
+    /// @notice v0.3: every tagged channel is recorded served here (zero address: not wired).
+    IServedRegistry public immutable SERVED;
 
     mapping(bytes32 poolId => bool) public isPool;
     mapping(bytes32 poolId => mapping(bytes32 modelHash => bool)) public poolServesModel;
@@ -42,8 +53,8 @@ contract ReceiptJobHook {
     error ProofRejected();
     error JobBoundElsewhere();
 
-    constructor(FlopReceiptRoot roots, uint256 evmChainId, address poolManager, PoolConfig[] memory pools) {
-        if (address(roots) == address(0) || poolManager == address(0)) revert BadConfig();
+    constructor(Deployment memory d, PoolConfig[] memory pools) {
+        if (address(d.roots) == address(0) || d.poolManager == address(0)) revert BadConfig();
         for (uint256 i; i < pools.length; ++i) {
             bytes32 p = pools[i].poolId;
             if (p == bytes32(0) || isPool[p] || pools[i].modelHashes.length == 0) revert BadConfig();
@@ -52,9 +63,10 @@ contract ReceiptJobHook {
                 poolServesModel[p][pools[i].modelHashes[j]] = true;
             }
         }
-        ROOTS = roots;
-        EVM_CHAIN_ID = evmChainId;
-        POOL_MANAGER = poolManager;
+        ROOTS = d.roots;
+        EVM_CHAIN_ID = d.evmChainId;
+        POOL_MANAGER = d.poolManager;
+        SERVED = d.served;
     }
 
     /// @notice Verify the receipt in `hookData`, bind its jobId to `poolId`, return the jobId.
@@ -68,6 +80,7 @@ contract ReceiptJobHook {
         jobId = jobIdOf(s);
         bytes32 bound = poolOf[jobId];
         if (bound != bytes32(0) && bound != poolId) revert JobBoundElsewhere();
+        if (address(SERVED) != address(0)) SERVED.recordServed(epoch, s, proof);
         poolOf[jobId] = poolId;
         epochOf[jobId] = epoch;
         emit JobTagged(jobId, poolId, epoch);

@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
 import {AgentRewardsConsumer} from "../src/AgentRewardsConsumer.sol";
+import {IServedRegistry} from "../src/IServedRegistry.sol";
 import {OmerMinterConsumer} from "../src/OmerMinterConsumer.sol";
 import {ReceiptJobHook} from "../src/ReceiptJobHook.sol";
 import {UnservedAttestorStub} from "../src/UnservedAttestorStub.sol";
@@ -31,9 +32,9 @@ contract ConsumerUnitTest is Base {
         models[0] = MODEL;
         ReceiptJobHook.PoolConfig[] memory pools = new ReceiptJobHook.PoolConfig[](1);
         pools[0] = ReceiptJobHook.PoolConfig(POOL, models);
-        hook = new ReceiptJobHook(roots, block.chainid, MANAGER, pools);
+        hook = new ReceiptJobHook(ReceiptJobHook.Deployment(roots, block.chainid, MANAGER, IServedRegistry(address(0))), pools);
         attestor = new MockUnservedAttestor(roots.GENESIS());
-        minter = new OmerMinterConsumer(roots, attestor, block.chainid, N, W, OmerMinterConsumer.ReclaimPolicy.ChannelParties);
+        minter = new OmerMinterConsumer(roots, attestor, block.chainid, N, W, OmerMinterConsumer.ReclaimPolicy.ChannelParties, IServedRegistry(address(0)));
     }
 
     function _settle(uint256 ch, uint64 block_, uint32 idx, uint128 gn, uint128 paid)
@@ -167,7 +168,7 @@ contract ConsumerUnitTest is Base {
     function testFuzz_stubFailsEveryReclaim(uint64 len, bytes calldata attestation) public {
         len = uint64(bound(len, 1, 1_000_000));
         OmerMinterConsumer stubbed =
-            new OmerMinterConsumer(roots, new UnservedAttestorStub(), block.chainid, N, W, OmerMinterConsumer.ReclaimPolicy.Anyone);
+            new OmerMinterConsumer(roots, new UnservedAttestorStub(), block.chainid, N, W, OmerMinterConsumer.ReclaimPolicy.Anyone, IServedRegistry(address(0)));
         OmerMinterConsumer.LockInput memory l = _lock(_settle(1, 1, 0, 0, 0).channelId, 1, 1, 1, 1);
         stubbed.open(l);
         uint64 e = _emptyEpoch(len);
@@ -229,7 +230,7 @@ contract ConsumerUnitTest is Base {
         ReceiptJobHook.PoolConfig[] memory pools = new ReceiptJobHook.PoolConfig[](2);
         pools[0] = ReceiptJobHook.PoolConfig(POOL, models);
         pools[1] = ReceiptJobHook.PoolConfig(keccak256("unit/pool-2"), models);
-        ReceiptJobHook h2 = new ReceiptJobHook(roots, block.chainid, MANAGER, pools);
+        ReceiptJobHook h2 = new ReceiptJobHook(ReceiptJobHook.Deployment(roots, block.chainid, MANAGER, IServedRegistry(address(0))), pools);
         FlopReceiptRoot.Settlement memory a = _settle(1, 5, 0, 1, 1);
         (uint64 e, bytes32[] memory pa,) = _epoch(10, a, a, false);
         vm.startPrank(MANAGER);

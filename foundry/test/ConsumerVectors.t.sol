@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
 import {AgentRewardsConsumer} from "../src/AgentRewardsConsumer.sol";
+import {IServedRegistry} from "../src/IServedRegistry.sol";
 import {OmerMinterConsumer} from "../src/OmerMinterConsumer.sol";
 import {ReceiptJobHook} from "../src/ReceiptJobHook.sol";
 import {UnservedAttestorStub} from "../src/UnservedAttestorStub.sol";
@@ -35,7 +36,12 @@ contract ConsumerVectorsTest is Base {
             string memory p = _at(string.concat(P, ".pools"), i);
             pools[i] = ReceiptJobHook.PoolConfig(_b(string.concat(p, ".poolId")), _proof(string.concat(p, ".modelHashes")));
         }
-        hook = new ReceiptJobHook(roots, chain, vm.parseJsonAddress(json, string.concat(P, ".poolManager")), pools);
+        hook = new ReceiptJobHook(
+            ReceiptJobHook.Deployment(
+                roots, chain, vm.parseJsonAddress(json, string.concat(P, ".poolManager")), IServedRegistry(address(0))
+            ),
+            pools
+        );
         bytes32 poolId = _b(string.concat(P, ".rewards.poolId"));
         assertEq(_s(string.concat(P, ".rewards.metric")), "minerPaid");
         uint64 window = uint64(_u(string.concat(P, ".rewards.claimWindowEpochs")));
@@ -50,9 +56,9 @@ contract ConsumerVectorsTest is Base {
         uint64 wBlocks = uint64(_u(string.concat(P, ".minter.challengeWindowBlocks")));
         assertEq(_s(string.concat(P, ".minter.reclaimPolicy")), "channel-parties");
         stubMinter = new OmerMinterConsumer(
-            roots, new UnservedAttestorStub(), chain, nBlocks, wBlocks, OmerMinterConsumer.ReclaimPolicy.ChannelParties
+            roots, new UnservedAttestorStub(), chain, nBlocks, wBlocks, OmerMinterConsumer.ReclaimPolicy.ChannelParties, IServedRegistry(address(0))
         );
-        attestedMinter = new OmerMinterConsumer(roots, attestor, chain, nBlocks, wBlocks, OmerMinterConsumer.ReclaimPolicy.ChannelParties);
+        attestedMinter = new OmerMinterConsumer(roots, attestor, chain, nBlocks, wBlocks, OmerMinterConsumer.ReclaimPolicy.ChannelParties, IServedRegistry(address(0)));
     }
 
     // ---------------------------------------------------------------- static sections

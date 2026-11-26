@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
+import {IServedRegistry} from "./IServedRegistry.sol";
 import {IUnservedAttestor} from "./IUnservedAttestor.sol";
 
 /// @title OmerMinterConsumer (reference, IF-F12)
@@ -59,6 +60,8 @@ contract OmerMinterConsumer {
     /// @notice Flop `W`: challenge window.
     uint64 public immutable CHALLENGE_WINDOW_BLOCKS;
     ReclaimPolicy public immutable RECLAIM_POLICY;
+    /// @notice v0.3: a redeemed channel is recorded served here (zero address: not wired).
+    IServedRegistry public immutable SERVED;
 
     mapping(bytes32 lockId => LockInput) internal _locks;
     mapping(bytes32 lockId => Status) public status;
@@ -91,7 +94,8 @@ contract OmerMinterConsumer {
         uint256 evmChainId,
         uint64 stalenessBlocks,
         uint64 challengeWindowBlocks,
-        ReclaimPolicy policy
+        ReclaimPolicy policy,
+        IServedRegistry served
     ) {
         if (address(roots) == address(0) || address(attestor) == address(0)) revert BadConfig();
         if (stalenessBlocks == 0 || challengeWindowBlocks == 0) revert BadConfig();
@@ -101,6 +105,7 @@ contract OmerMinterConsumer {
         STALENESS_BLOCKS = stalenessBlocks;
         CHALLENGE_WINDOW_BLOCKS = challengeWindowBlocks;
         RECLAIM_POLICY = policy;
+        SERVED = served;
     }
 
     function lockOf(bytes32 lockId) external view returns (LockInput memory) {
@@ -134,6 +139,7 @@ contract OmerMinterConsumer {
         if (s.settledBlock < l.minFlopBlock) revert SettlementTooOld();
         if (s.aggregateGn == 0) revert NotServed();
         if (!ROOTS.verify(epoch, s, proof)) revert ProofRejected();
+        if (address(SERVED) != address(0)) SERVED.recordServed(epoch, s, proof);
         p = _settle(lockId, l, (uint256(s.aggregateGn) * l.omerPerGnNum) / l.omerPerGnDen, Status.Redeemed);
         emit Redeemed(lockId, ROOTS.leafOf(s), epoch, p);
     }
