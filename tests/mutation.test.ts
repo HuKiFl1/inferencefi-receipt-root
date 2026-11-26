@@ -3,10 +3,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { type M, loadVectors, replayAll } from "./replay.js";
+import { loadVectorsV3, replayAllV3 } from "./replay-v3.js";
 
 /**
- * Single-point mutants of src/. Each must make the vector replay, or the
- * upstream fixture check, fail; otherwise the vectors are not pinning that
+ * Single-point mutants of src/. Each must make the v2 or v3 vector replay,
+ * or the upstream fixture check, fail; otherwise the vectors are not pinning that
  * rule. The unmutated copy must pass.
  */
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -54,9 +55,39 @@ const MUTANTS: readonly Mutant[] = [
   { name: "waterfall lender before provider", file: "consumer/waterfall.ts", from: "const toProvider = min(owed, escrow);", to: "const toProvider = min(owed, escrow - min(lenderPrincipal, escrow));" },
   { name: "N + W drops W", file: "consumer/waterfall.ts", from: "finalizedHeight + stalenessBlocks + challengeWindowBlocks", to: "finalizedHeight + stalenessBlocks" },
   { name: "hookData offset not checked", file: "format/hookData.ts", from: 'fail(ErrorCode.INVALID_INPUT, "non-canonical proof offset")', to: "void 0" },
+
+  // ---- v0.3: unserved leaf kind and UnservedProofVerifier
+  { name: "unserved single keccak leaf", file: "format/unserved.ts", from: "keccak256(keccak256(encodeUnserved(u)))", to: "keccak256(encodeUnserved(u))" },
+  { name: "unserved encoding drops the typehash", file: "format/unserved.ts", from: "concatBytes(bytes32Word(UNSERVED_TYPEHASH), ...unservedWords(u))", to: "concatBytes(...unservedWords(u))" },
+  { name: "unserved key ignores genesis", file: "format/unserved.ts", from: 'bytes32Word(UNSERVED_KEY_TAG), bytes32Word(genesis, "genesis"), ', to: "bytes32Word(UNSERVED_KEY_TAG), " },
+  { name: "unserved field order unchecked", file: "format/unserved.ts", from: "if (u.openedBlock > u.expiryBlock || u.expiryBlock > u.closedBlock) {", to: "if (false) {" },
+  { name: "unserved verify ignores block range", file: "format/unserved.ts", from: "if (u.closedBlock < e.fromBlock || u.closedBlock > e.toBlock) return false;", to: "" },
+  { name: "unserved verify ignores genesis", file: "format/unserved.ts", from: " || u.genesis !== roots.genesis) return false;", to: ") return false;" },
+  { name: "unserved verify ignores root freeze", file: "format/unserved.ts", from: "if (roots.frozen || proof.length > MAX_PROOF) return false;", to: "if (proof.length > MAX_PROOF) return false;" },
+  { name: "unserved proof length cap off", file: "format/unserved.ts", from: "if (roots.frozen || proof.length > MAX_PROOF) return false;", to: "if (roots.frozen) return false;" },
+  { name: "attestation offset not checked", file: "format/unserved.ts", from: 'fail(ErrorCode.INVALID_INPUT, "non-canonical proof offset")', to: "void 0" },
+  { name: "attestation length not checked", file: "format/unserved.ts", from: 'fail(ErrorCode.INVALID_INPUT, "length does not match the proof length")', to: "void 0" },
+  { name: "builder signs unserved for a served channel", file: "format/unserved.ts", from: "if (servedHere.has(u.channelId) || input.history?.served.has(u.channelId)) fail", to: "if (false) fail" },
+  { name: "builder signs a second unserved record", file: "format/unserved.ts", from: "if (input.history?.unserved.has(u.channelId)) fail", to: "if (false) fail" },
+  { name: "verifier: no served check", file: "consumer/unservedVerifier.ts", from: "if (this.#served.has(u.channelId)) fail", to: "if (false) fail" },
+  { name: "verifier: no unserved check on served", file: "consumer/unservedVerifier.ts", from: "if (this.#unserved.has(s.channelId)) fail", to: "if (false) fail" },
+  { name: "verifier: no spend nullifier", file: "consumer/unservedVerifier.ts", from: "if (this.#spent.has(spent)) fail", to: "if (false) fail" },
+  { name: "verifier: global nullifier", file: "consumer/unservedVerifier.ts", from: "const spent = `${consumer}:${unservedKeyOf(genesis, channelId)}`;", to: "const spent = unservedKeyOf(genesis, channelId);" },
+  { name: "verifier: record epoch after checkpoint", file: "consumer/unservedVerifier.ts", from: "if (a.recordEpoch > epoch) fail", to: "if (false) fail" },
+  { name: "verifier: wrong channel accepted", file: "consumer/unservedVerifier.ts", from: "a.record.genesis !== genesis || a.record.channelId !== channelId", to: "a.record.genesis !== genesis" },
+  { name: "verifier: frozen still records", file: "consumer/unservedVerifier.ts", from: 'if (this.#frozen) fail(ErrorCode.VerifierFrozen, "conflicting attestations were proven");\n    if (!this.verifyUnservedProof', to: "if (!this.verifyUnservedProof" },
+  { name: "verifier: conflict does not freeze", file: "consumer/unservedVerifier.ts", from: 'fail(ErrorCode.NotAConflict, "not a proven Settled and unserved pair for one channel");\n    this.#frozen = true;', to: 'fail(ErrorCode.NotAConflict, "not a proven Settled and unserved pair for one channel");' },
+  { name: "verifier: conflict ignores channel", file: "consumer/unservedVerifier.ts", from: " || s.channelId !== u.channelId) fail", to: ") fail" },
+  { name: "verifier: same record is a double", file: "consumer/unservedVerifier.ts", from: " || unservedLeafOf(u1) === unservedLeafOf(u2)) {", to: ") {" },
+  { name: "verifier: facts report the close", file: "consumer/unservedVerifier.ts", from: "lastFinalizedHeight: a.record.openedBlock", to: "lastFinalizedHeight: a.record.closedBlock" },
+  { name: "hook does not record served", file: "consumer/hook.ts", from: "this.params.served?.recordServed(d.epoch, d.settlement, d.proof);", to: "" },
+  { name: "redeem does not record served", file: "consumer/minter.ts", from: "this.params.served?.recordServed(epoch, s, proof);", to: "" },
+  { name: "reclaim names no consumer", file: "consumer/minter.ts", from: "attestation, this.params.address);", to: "attestation);" },
+  { name: "failed reclaim not rolled back", file: "consumer/minter.ts", from: "      undo?.();\n", to: "" },
 ];
 
 const vectors = loadVectors();
+const vectorsV3 = loadVectorsV3();
 const fixture = JSON.parse(readFileSync(join(root, "vendor/flop-receipt-root/test/fixtures/epoch.json"), "utf8")) as {
   msg: { root: string };
   items: { fields: Parameters<M["settlementFromJson"]>[0] }[];
@@ -64,6 +95,7 @@ const fixture = JSON.parse(readFileSync(join(root, "vendor/flop-receipt-root/tes
 
 function battery(m: M): void {
   replayAll(m, vectors);
+  replayAllV3(m, vectorsV3);
   const leaves = fixture.items.map((it) => m.leafOf(m.settlementFromJson(it.fields)));
   if (m.buildTree(leaves).root !== fixture.msg.root) throw new Error("upstream fixture root differs");
 }

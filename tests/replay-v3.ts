@@ -121,6 +121,22 @@ export function replayFormatV3(m: M, v: J): void {
     }
   }
 
+  const bc = v.builderCases;
+  const bh = { served: new Set<Hex>(bc.history.served), unserved: new Set<Hex>(bc.history.unserved) };
+  for (const c of bc.cases) {
+    const input = {
+      genesis: bc.epoch.genesis,
+      epoch: big(bc.epoch.epoch),
+      fromBlock: big(bc.epoch.fromBlock),
+      toBlock: big(bc.epoch.toBlock),
+      toBlockHash: bc.epoch.toBlockHash,
+      settlements: c.settlements.map((x: Lib.SettlementJson) => m.settlementFromJson(x)),
+      unserved: c.records.map((x: Lib.UnservedJson) => m.unservedFromJson(x)),
+      history: bh,
+    };
+    assert.equal(outcome(m, () => m.buildMixedEpoch(input)), c.expect, `builder case ${c.name}`);
+  }
+
   for (const c of v.unservedVerifyCases) {
     const msg = msgOf(c.msg);
     const roots = new m.FlopReceiptRootModel({ genesis: msg.genesis, startBlock: msg.fromBlock, chainId: big(v.scenario.params.evmChainId), verifyingContract: v.scenario.params.rootsAddress });
@@ -147,7 +163,11 @@ export function replayScenarioV3(m: M, v: J): void {
   const p = sc.params;
   const chain = big(p.evmChainId);
   const roots = new m.FlopReceiptRootModel({ genesis: p.genesis, startBlock: big(p.startBlock), chainId: chain, verifyingContract: p.rootsAddress });
-  const verifiers: Record<string, Lib.UnservedProofVerifierModel> = { main: new m.UnservedProofVerifierModel(roots), aux: new m.UnservedProofVerifierModel(roots) };
+  const verifiers: Record<string, Lib.UnservedProofVerifierModel> = {
+    main: new m.UnservedProofVerifierModel(roots),
+    aux: new m.UnservedProofVerifierModel(roots),
+    fresh: new m.UnservedProofVerifierModel(roots),
+  };
   const main = verifiers.main!;
   const hook = new m.ReceiptJobHookModel(roots, { evmChainId: chain, poolManager: p.poolManager, pools: p.pools, served: main });
   const mp = {
@@ -164,9 +184,10 @@ export function replayScenarioV3(m: M, v: J): void {
   const tuple = (s: Lib.Settled) => [s.owed, s.toProvider, s.toLender, s.toPayer, s.overrun, s.lenderShortfall].map(String);
   const ctx = (caller: Hex) => ({ chainId: chain, caller });
 
+  const history = { served: new Set<Hex>(), unserved: new Set<Hex>() };
   for (const [e, ep] of (sc.epochs as J[]).entries()) {
     const msg = msgOf(ep.msg);
-    const built = m.buildMixedEpoch({
+    const input = {
       genesis: msg.genesis,
       epoch: msg.epoch,
       fromBlock: msg.fromBlock,
@@ -174,8 +195,12 @@ export function replayScenarioV3(m: M, v: J): void {
       toBlockHash: msg.toBlockHash,
       settlements: ep.settled.map((it: J) => m.settlementFromJson(it.settlement)),
       unserved: ep.unserved.map((it: J) => m.unservedFromJson(it.record)),
-    });
-    assert.deepEqual(built.msg, msg, `epoch ${e + 1} message`);
+    };
+    assert.deepEqual(m.buildMixedEpoch(input).msg, msg, `epoch ${e + 1} message`);
+    const withHistory = outcome(m, () => m.buildMixedEpoch({ ...input, history }));
+    assert.equal(withHistory, ep.honest ? "OK" : "INVALID_INPUT", `epoch ${e + 1}: the honest builder, given the history, ${ep.honest ? "accepts" : "refuses"} it`);
+    for (const x of input.settlements) history.served.add(x.channelId);
+    for (const x of input.unserved) history.unserved.add(x.channelId);
   }
 
   for (const [i, st] of (sc.steps as J[]).entries()) {

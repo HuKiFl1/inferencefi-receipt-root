@@ -775,6 +775,303 @@
       ]
     }
   ],
+  "builderCases": {
+    "epoch": {
+      "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+      "epoch": "2",
+      "fromBlock": "2000",
+      "toBlock": "2999",
+      "toBlockHash": "0xceef8eef81edc5bfaf3f5b0652bc188b9de4f7b430d9fdb4ae56a593b6c50605"
+    },
+    "history": {
+      "served": [
+        "0x6b5ea8ae1df126b313eacab3aa45381a33aa8577ab1bb241adbcfa4f11ae855a"
+      ],
+      "unserved": [
+        "0x89aeb473c1095b918a6973f01458897003e4988df31e7c33bf5e638d9ae5fa18"
+      ]
+    },
+    "cases": [
+      {
+        "name": "honest epoch",
+        "settlements": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xd63550f8839e64668344d810110a7d6ca1365c4d12e39f698ff42388bc48d4f2",
+            "settledBlock": "2100",
+            "settledBlockHash": "0xd70b40323998a7bfb4b48cb9b17aed4258ed77fd791160f49a0353e892ffe3c7",
+            "eventIndex": "0",
+            "agent": "0x07e0014b7db353b89ebbc1684f3f23c31da22b02c9cb7d3001e95284e17e4696",
+            "miner": "0xed33c8c935b3a74deb54620d544361fddd60f6a540e37fdc1b228113010b7b8c",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "aggregateGn": "1000",
+            "minerPaid": "100",
+            "burned": "0",
+            "escrow": "10000"
+          }
+        ],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "OK"
+      },
+      {
+        "name": "the same record twice is one leaf",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          },
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "OK"
+      },
+      {
+        "name": "record closed before the epoch",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "1000",
+            "expiryBlock": "1900",
+            "closedBlock": "1999",
+            "closedBlockHash": "0x8bff7dcc38151fdbb3ed30a7493a931d2f9d8f5a3234349aa3dd0087b562848a",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "record closed after the epoch",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2900",
+            "closedBlock": "3000",
+            "closedBlockHash": "0xec9012db2902e0cddca4c6126e7f82b3c343ce93a5baed205021b7b465a116b5",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "record of another genesis",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0x6eac72c094465bbfc0f167aac6b28b1b645bab892d35d9726d37580551d7bec9",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "two different records for one channel",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          },
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xb35b0122b7eacb4932ae55bc9d2c17ee8a7eafba1d128e01c3db8e500dd07f00",
+            "agent": "0xf0a98a73ccbbe64bfeb0bd4e7f1595b885065191f00729bca1df7d23204293c7",
+            "miner": "0x62fe5393b45114ab5cd536be531e25880bb8883a15b953c4a904d4cc7c3e9897",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "1"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "record for a channel settled in this epoch",
+        "settlements": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xd63550f8839e64668344d810110a7d6ca1365c4d12e39f698ff42388bc48d4f2",
+            "settledBlock": "2100",
+            "settledBlockHash": "0xd70b40323998a7bfb4b48cb9b17aed4258ed77fd791160f49a0353e892ffe3c7",
+            "eventIndex": "0",
+            "agent": "0x07e0014b7db353b89ebbc1684f3f23c31da22b02c9cb7d3001e95284e17e4696",
+            "miner": "0xed33c8c935b3a74deb54620d544361fddd60f6a540e37fdc1b228113010b7b8c",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "aggregateGn": "1000",
+            "minerPaid": "100",
+            "burned": "0",
+            "escrow": "10000"
+          }
+        ],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xd63550f8839e64668344d810110a7d6ca1365c4d12e39f698ff42388bc48d4f2",
+            "agent": "0x07e0014b7db353b89ebbc1684f3f23c31da22b02c9cb7d3001e95284e17e4696",
+            "miner": "0xed33c8c935b3a74deb54620d544361fddd60f6a540e37fdc1b228113010b7b8c",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "2000",
+            "expiryBlock": "2400",
+            "closedBlock": "2600",
+            "closedBlockHash": "0x654a3102493cf3d758af7a6815a96ecb29265be01f21c9a6ef23a2086734946f",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "record for a channel settled in an earlier epoch",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0x6b5ea8ae1df126b313eacab3aa45381a33aa8577ab1bb241adbcfa4f11ae855a",
+            "agent": "0x547922fc3ce3ee685235152e450bf76ebca83f5d63f1472c885d4ad9da5f845e",
+            "miner": "0x798ad1b3b69a02ecda2d9021d18dc42951d6617995d0fb43c71b573366eb021d",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "1000",
+            "expiryBlock": "2000",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "record for a channel already closed unserved",
+        "settlements": [],
+        "records": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0x89aeb473c1095b918a6973f01458897003e4988df31e7c33bf5e638d9ae5fa18",
+            "agent": "0x8bff72ce97722677e42416f08b69718f29da09bf2e336f518ab9d105d0c6c376",
+            "miner": "0xdedc1ed1b6c8e0e0a591526c1473f3b0f2c9308b465e7c6ddfc5bda431ed4327",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "escrow": "10000",
+            "openedBlock": "1000",
+            "expiryBlock": "1400",
+            "closedBlock": "2500",
+            "closedBlockHash": "0x7dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed",
+            "eventIndex": "0"
+          }
+        ],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "settlement for a channel already closed unserved",
+        "settlements": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0x89aeb473c1095b918a6973f01458897003e4988df31e7c33bf5e638d9ae5fa18",
+            "settledBlock": "2100",
+            "settledBlockHash": "0xd70b40323998a7bfb4b48cb9b17aed4258ed77fd791160f49a0353e892ffe3c7",
+            "eventIndex": "0",
+            "agent": "0x8bff72ce97722677e42416f08b69718f29da09bf2e336f518ab9d105d0c6c376",
+            "miner": "0xdedc1ed1b6c8e0e0a591526c1473f3b0f2c9308b465e7c6ddfc5bda431ed4327",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "aggregateGn": "1000",
+            "minerPaid": "100",
+            "burned": "0",
+            "escrow": "10000"
+          }
+        ],
+        "records": [],
+        "expect": "INVALID_INPUT"
+      },
+      {
+        "name": "settlement outside the epoch",
+        "settlements": [
+          {
+            "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+            "channelId": "0xd63550f8839e64668344d810110a7d6ca1365c4d12e39f698ff42388bc48d4f2",
+            "settledBlock": "3000",
+            "settledBlockHash": "0xec9012db2902e0cddca4c6126e7f82b3c343ce93a5baed205021b7b465a116b5",
+            "eventIndex": "0",
+            "agent": "0x07e0014b7db353b89ebbc1684f3f23c31da22b02c9cb7d3001e95284e17e4696",
+            "miner": "0xed33c8c935b3a74deb54620d544361fddd60f6a540e37fdc1b228113010b7b8c",
+            "modelHash": "0x83a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd",
+            "aggregateGn": "1000",
+            "minerPaid": "100",
+            "burned": "0",
+            "escrow": "10000"
+          }
+        ],
+        "records": [],
+        "expect": "INVALID_INPUT"
+      }
+    ]
+  },
   "unservedVerifyCases": [
     {
       "name": "proof of exactly MAX_PROOF siblings",
@@ -1398,7 +1695,8 @@
       },
       "verifiers": {
         "main": "wired into the hook and both minters",
-        "aux": "unwired, same roots"
+        "aux": "unwired, same roots",
+        "fresh": "unwired, same roots, never frozen"
       }
     },
     "epochs": [
@@ -2246,6 +2544,18 @@
       },
       {
         "op": "consume",
+        "note": "U3's epoch-2 record under the older epoch-1 checkpoint",
+        "verifier": "main",
+        "caller": "0x1a7695f2c3c3adc5efd80f8ceec5264e78f954ae",
+        "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+        "channelId": "0x56cf36155309c8dfbb1d80e5b9b3bf30dd2ba6be1980a762ddecec15a3b46d2d",
+        "epoch": "1",
+        "attestation": "0x0000000000000000000000000000000000000000000000000000000000000002bb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad56cf36155309c8dfbb1d80e5b9b3bf30dd2ba6be1980a762ddecec15a3b46d2d8b40f3a938292137e5f9cc1dcb1b087ee8b8e26ffd9ad0d15bd962f91cd5b86b23ce4044f6d7594b21ea00ab9e83bc461a609f9046398bc00dbdf0b2291f5ad083a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd000000000000000000000000000000000000000000000000000000000000271000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000000096000000000000000000000000000000000000000000000000000000000000009c47dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000000000000000000000000000000000000000000001abb0cb796bce647a4174406211f355ccb8e6db28e68fab316d20ccfa228f885e",
+        "expect": "UnservedProofRejected",
+        "selector": "0x7b394511"
+      },
+      {
+        "op": "consume",
         "note": "consumer X spends U3",
         "verifier": "main",
         "caller": "0x1a7695f2c3c3adc5efd80f8ceec5264e78f954ae",
@@ -3041,6 +3351,18 @@
         "attestation": "0x0000000000000000000000000000000000000000000000000000000000000002bb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad56cf36155309c8dfbb1d80e5b9b3bf30dd2ba6be1980a762ddecec15a3b46d2d8b40f3a938292137e5f9cc1dcb1b087ee8b8e26ffd9ad0d15bd962f91cd5b86b23ce4044f6d7594b21ea00ab9e83bc461a609f9046398bc00dbdf0b2291f5ad083a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd000000000000000000000000000000000000000000000000000000000000271000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000000096000000000000000000000000000000000000000000000000000000000000009c47dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000000000000000000000000000000000000000000001abb0cb796bce647a4174406211f355ccb8e6db28e68fab316d20ccfa228f885e",
         "expect": "RootsFrozen",
         "selector": "0xe12bf009"
+      },
+      {
+        "op": "consume",
+        "note": "frozen roots: an unfrozen verifier proves no unserved record",
+        "verifier": "fresh",
+        "caller": "0x1a7695f2c3c3adc5efd80f8ceec5264e78f954ae",
+        "genesis": "0xbb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad",
+        "channelId": "0x56cf36155309c8dfbb1d80e5b9b3bf30dd2ba6be1980a762ddecec15a3b46d2d",
+        "epoch": "3",
+        "attestation": "0x0000000000000000000000000000000000000000000000000000000000000002bb9da161ce5948d8afb96f6587100451185b7864680b3d855a4da9841160c7ad56cf36155309c8dfbb1d80e5b9b3bf30dd2ba6be1980a762ddecec15a3b46d2d8b40f3a938292137e5f9cc1dcb1b087ee8b8e26ffd9ad0d15bd962f91cd5b86b23ce4044f6d7594b21ea00ab9e83bc461a609f9046398bc00dbdf0b2291f5ad083a8eaa06d0ab19436f54032851e9c6b302f92d42b1396d74aa5b4e177fb40dd000000000000000000000000000000000000000000000000000000000000271000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000000000096000000000000000000000000000000000000000000000000000000000000009c47dfa165a2984b8fa05906197c105080c2877d0a157140a426e8be485c16e30ed000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001a00000000000000000000000000000000000000000000000000000000000000001abb0cb796bce647a4174406211f355ccb8e6db28e68fab316d20ccfa228f885e",
+        "expect": "UnservedProofRejected",
+        "selector": "0x7b394511"
       },
       {
         "op": "recordServed",

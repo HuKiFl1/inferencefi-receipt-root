@@ -208,6 +208,37 @@ function mixedEpochJson(name: string, e: MixedEpoch) {
   };
 }
 
+/** What an honest attester's epoch builder must refuse: one violation per case. */
+function builderCases() {
+  const base = { genesis: GENESIS, epoch: 2n, fromBlock: 2_000n, toBlock: 2_999n, toBlockHash: label("v3/bc/head") };
+  const servedBefore = settle({ ch: "v3-bc-served", block: 1_500n });
+  const unservedBefore = unserved({ ch: "v3-bc-unserved", opened: 1_000n, expiry: 1_400n, closed: 1_500n });
+  const history = { served: [servedBefore.channelId], unserved: [unservedBefore.channelId] };
+  const okS = settle({ ch: "v3-bc-s", block: 2_100n });
+  const okU = unserved({ ch: "v3-bc-u", opened: 2_000n, expiry: 2_400n, closed: 2_500n });
+  const sameChannelAsOkS = unserved({ ch: "v3-bc-s", opened: 2_000n, expiry: 2_400n, closed: 2_600n });
+  const cases: { name: string; settlements: Settlement[]; records: UnservedRecord[]; expect: string }[] = [
+    { name: "honest epoch", settlements: [okS], records: [okU], expect: "OK" },
+    { name: "the same record twice is one leaf", settlements: [], records: [okU, okU], expect: "OK" },
+    { name: "record closed before the epoch", settlements: [], records: [unserved({ ch: "v3-bc-u", opened: 1_000n, expiry: 1_900n, closed: 1_999n })], expect: ErrorCode.INVALID_INPUT },
+    { name: "record closed after the epoch", settlements: [], records: [unserved({ ch: "v3-bc-u", opened: 2_000n, expiry: 2_900n, closed: 3_000n })], expect: ErrorCode.INVALID_INPUT },
+    { name: "record of another genesis", settlements: [], records: [{ ...okU, genesis: label("other-genesis") }], expect: ErrorCode.INVALID_INPUT },
+    { name: "two different records for one channel", settlements: [], records: [okU, { ...okU, eventIndex: 1n }], expect: ErrorCode.INVALID_INPUT },
+    { name: "record for a channel settled in this epoch", settlements: [okS], records: [sameChannelAsOkS], expect: ErrorCode.INVALID_INPUT },
+    { name: "record for a channel settled in an earlier epoch", settlements: [], records: [unserved({ ch: "v3-bc-served", opened: 1_000n, expiry: 2_000n, closed: 2_500n })], expect: ErrorCode.INVALID_INPUT },
+    { name: "record for a channel already closed unserved", settlements: [], records: [unserved({ ch: "v3-bc-unserved", opened: 1_000n, expiry: 1_400n, closed: 2_500n })], expect: ErrorCode.INVALID_INPUT },
+    { name: "settlement for a channel already closed unserved", settlements: [settle({ ch: "v3-bc-unserved", block: 2_100n })], records: [], expect: ErrorCode.INVALID_INPUT },
+    { name: "settlement outside the epoch", settlements: [settle({ ch: "v3-bc-s", block: 3_000n })], records: [], expect: ErrorCode.INVALID_INPUT },
+  ];
+  const h = { served: new Set(history.served), unserved: new Set(history.unserved) };
+  for (const c of cases) expectEqual(`builder case ${c.name}`, outcome(() => buildMixedEpoch({ ...base, settlements: c.settlements, unserved: c.records, history: h })), c.expect);
+  return {
+    epoch: base,
+    history,
+    cases: cases.map((c) => ({ name: c.name, settlements: c.settlements.map(settlementToJson), records: c.records.map(unservedToJson), expect: c.expect })),
+  };
+}
+
 /** `verify`'s rules for the unserved kind, against roots the honest builder would never produce. */
 function unservedVerifyCases() {
   const base = { genesis: GENESIS, epoch: 1n, fromBlock: 5_000n, toBlock: 5_999n, toBlockHash: label("v3/block/5999") };
@@ -276,7 +307,7 @@ function attestationCases() {
 // ---------------------------------------------------------------- scenario
 
 type MinterKey = "m1" | "m2";
-type VerifierKey = "main" | "aux";
+type VerifierKey = "main" | "aux" | "fresh";
 type Spent = { consumer: MinterKey | Hex; spent: boolean };
 
 type Step =
@@ -488,6 +519,7 @@ function scenario() {
     check("U1 spent by m1, m2 and X", u.u1.channelId, false, true, false, [{ consumer: "m1", spent: true }, { consumer: "m2", spent: true }, { consumer: CONSUMER_X, spent: true }]),
     reclaim("U3's record presented as epoch 1", "m1", L.u3, 2n, att(1n, u.u3, pfU(e2, u.u3)), "UnservedProofRejected"),
     consume("U3's record presented as the unsubmitted epoch 3", 3n, u.u3, att(3n, u.u3, pfU(e2, u.u3)), "UnservedProofRejected"),
+    consume("U3's epoch-2 record under the older epoch-1 checkpoint", 1n, u.u3, att(2n, u.u3, pfU(e2, u.u3)), "UnservedProofRejected"),
     consume("consumer X spends U3", 2n, u.u3, att(2n, u.u3, pfU(e2, u.u3)), "OK"),
 
     // ---- every path that pays on a Settled leaf records the channel served
@@ -524,12 +556,13 @@ function scenario() {
     // ---- FlopReceiptRoot's own freeze stops everything first
     { op: "freeze", note: "two quorum-signed roots for epoch 3", msgA: e3.msg, msgB: { ...e3.msg, root: label("v3/rival-root") }, expect: "OK" },
     reclaim("frozen roots: the minter refuses before asking the verifier", "m1", L.u3, 3n, att(2n, u.u3, pfU(e2, u.u3)), "RootsFrozen"),
+    consume("frozen roots: an unfrozen verifier proves no unserved record", 3n, u.u3, att(2n, u.u3, pfU(e2, u.u3)), "UnservedProofRejected", "fresh"),
     { op: "recordServed", note: "frozen roots verify no Settled leaf", verifier: "main", caller: STRANGER, epoch: 1n, settlement: s.b, proof: pfS(e1, s.b), expect: "ProofRejected" },
   ];
 
   // ---- run the models and hold them to the expectations above
   const roots = new FlopReceiptRootModel({ genesis: GENESIS, startBlock: START_BLOCK, chainId: EVM_CHAIN_ID, verifyingContract: ROOTS_ADDRESS });
-  const verifiers = { main: new UnservedProofVerifierModel(roots), aux: new UnservedProofVerifierModel(roots) };
+  const verifiers = { main: new UnservedProofVerifierModel(roots), aux: new UnservedProofVerifierModel(roots), fresh: new UnservedProofVerifierModel(roots) };
   const v = verifiers.main;
   const hook = new ReceiptJobHookModel(roots, { evmChainId: EVM_CHAIN_ID, poolManager: POOL_MANAGER, pools: [{ poolId: POOL_A, modelHashes: [MODEL_X] }], served: v });
   const mp = { evmChainId: EVM_CHAIN_ID, stalenessBlocks: N, challengeWindowBlocks: W, reclaimPolicy: "channel-parties" as const, served: v };
@@ -635,7 +668,7 @@ function scenario() {
         consumers: { m1: MINTER_1, m2: MINTER_2 },
         note: "m1 and m2 share the main verifier as attestor and served registry; the addresses are the TS models' consumer ids (Foundry uses the deployed minters)",
       },
-      verifiers: { main: "wired into the hook and both minters", aux: "unwired, same roots" },
+      verifiers: { main: "wired into the hook and both minters", aux: "unwired, same roots", fresh: "unwired, same roots, never frozen" },
     },
     epochs: [e1, e2, e3].map((e, i) => ({ ...mixedEpochJson(`epoch ${i + 1}`, e), honest: i < 2 })),
     steps: jsonSteps,
@@ -667,6 +700,7 @@ export function buildVectorsV3() {
     unservedLeaves: unservedLeafVectors(),
     crossKind: crossKindVectors(),
     mixedTrees: mixedTreeVectors(),
+    builderCases: builderCases(),
     unservedVerifyCases: unservedVerifyCases(),
     attestationCases: attestationCases(),
     scenario: scenario(),
