@@ -325,22 +325,6 @@ contract ConsumerVectorsTest is Base {
         return _eq(_s(string.concat(st, ".consumer")), "stub") ? stubMinter : attestedMinter;
     }
 
-    function _lock(string memory p) internal view returns (OmerMinterConsumer.LockInput memory l) {
-        l.lockId = _b(string.concat(p, ".lockId"));
-        l.channelId = _b(string.concat(p, ".channelId"));
-        l.agent = _b(string.concat(p, ".agent"));
-        l.miner = _b(string.concat(p, ".miner"));
-        l.modelHash = _b(string.concat(p, ".modelHash"));
-        l.payer = vm.parseJsonAddress(json, string.concat(p, ".payer"));
-        l.provider = vm.parseJsonAddress(json, string.concat(p, ".provider"));
-        l.lender = vm.parseJsonAddress(json, string.concat(p, ".lender"));
-        l.lenderPrincipal = uint128(_u(string.concat(p, ".lenderPrincipal")));
-        l.payerDeposit = uint128(_u(string.concat(p, ".payerDeposit")));
-        l.omerPerGnNum = uint128(_u(string.concat(p, ".omerPerGnNum")));
-        l.omerPerGnDen = uint128(_u(string.concat(p, ".omerPerGnDen")));
-        l.minFlopBlock = uint128(_u(string.concat(p, ".minFlopBlock")));
-    }
-
     function _stepOpen(string memory st, string memory what) internal {
         OmerMinterConsumer m = _minter(st);
         _withChain(st);
@@ -354,17 +338,6 @@ contract ConsumerVectorsTest is Base {
             uint64(_u(string.concat(st, ".lastFinalizedHeight"))),
             uint128(_u(string.concat(st, ".owed")))
         );
-    }
-
-    function _checkPayout(string memory st, bytes memory ret, string memory what) internal view {
-        OmerMinterConsumer.Payout memory p = abi.decode(ret, (OmerMinterConsumer.Payout));
-        string memory k = string.concat(st, ".payouts");
-        assertEq(p.owed, _u(_at(k, 0)), what);
-        assertEq(p.toProvider, _u(_at(k, 1)), what);
-        assertEq(p.toLender, _u(_at(k, 2)), what);
-        assertEq(p.toPayer, _u(_at(k, 3)), what);
-        assertEq(p.overrun, _u(_at(k, 4)), what);
-        assertEq(p.lenderShortfall, _u(_at(k, 5)), what);
     }
 
     function _stepRedeem(string memory st, string memory what) internal {

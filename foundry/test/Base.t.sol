@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
+import {OmerMinterConsumer} from "../src/OmerMinterConsumer.sol";
 
 /// Shared helpers: vector readers, the real FlopReceiptRoot at the vectors' address, and quorum signing
 /// with attester keys derived at runtime from a public label (test-only, never funded).
@@ -95,6 +96,33 @@ abstract contract Base is Test {
 
     function _proof(string memory p) internal view returns (bytes32[] memory) {
         return vm.parseJsonBytes32Array(json, p);
+    }
+
+    function _lock(string memory p) internal view returns (OmerMinterConsumer.LockInput memory l) {
+        l.lockId = _b(string.concat(p, ".lockId"));
+        l.channelId = _b(string.concat(p, ".channelId"));
+        l.agent = _b(string.concat(p, ".agent"));
+        l.miner = _b(string.concat(p, ".miner"));
+        l.modelHash = _b(string.concat(p, ".modelHash"));
+        l.payer = vm.parseJsonAddress(json, string.concat(p, ".payer"));
+        l.provider = vm.parseJsonAddress(json, string.concat(p, ".provider"));
+        l.lender = vm.parseJsonAddress(json, string.concat(p, ".lender"));
+        l.lenderPrincipal = uint128(_u(string.concat(p, ".lenderPrincipal")));
+        l.payerDeposit = uint128(_u(string.concat(p, ".payerDeposit")));
+        l.omerPerGnNum = uint128(_u(string.concat(p, ".omerPerGnNum")));
+        l.omerPerGnDen = uint128(_u(string.concat(p, ".omerPerGnDen")));
+        l.minFlopBlock = uint128(_u(string.concat(p, ".minFlopBlock")));
+    }
+
+    function _checkPayout(string memory st, bytes memory ret, string memory what) internal view {
+        OmerMinterConsumer.Payout memory p = abi.decode(ret, (OmerMinterConsumer.Payout));
+        string memory k = string.concat(st, ".payouts");
+        assertEq(p.owed, _u(_at(k, 0)), what);
+        assertEq(p.toProvider, _u(_at(k, 1)), what);
+        assertEq(p.toLender, _u(_at(k, 2)), what);
+        assertEq(p.toPayer, _u(_at(k, 3)), what);
+        assertEq(p.overrun, _u(_at(k, 4)), what);
+        assertEq(p.lenderShortfall, _u(_at(k, 5)), what);
     }
 
     // ---------------------------------------------------------------- signing and calls
