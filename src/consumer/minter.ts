@@ -68,7 +68,7 @@ export interface UnservedFacts {
  * channel was NOT served: no leaf proves an absence. Something else has to
  * attest "as of epoch e's checkpoint, channel c has no Settled event and its
  * last finalized state is (h, owed)". v0.3 proposes an unserved leaf kind for
- * this (DESIGN.md §11); `UnservedProofVerifierModel` verifies it.
+ * this (DESIGN.md §9); `UnservedProofVerifierModel` verifies it.
  */
 export interface UnservedAttestor {
   verifyUnserved(genesis: Hex, channelId: Hex, epoch: bigint, attestation: Hex, consumer?: Hex): UnservedFacts;

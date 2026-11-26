@@ -3,8 +3,9 @@ pragma solidity 0.8.28;
 
 import {IUnservedAttestor} from "./IUnservedAttestor.sol";
 
-/// @notice STUB. There is no completeness or unserved-channel attestation for flop-receipt-root
-///         v0.3.2 yet (issue #4, question 1), so every reclaim fails closed. Replace before any use.
+/// @notice STUB, kept for the v2 vectors. flop-receipt-root v0.3.2 has no unserved-channel
+///         attestation (issue #4, question 1), so every reclaim through it fails closed.
+///         Superseded in v0.3 by `UnservedProofVerifier`, which needs the proposed unserved leaf kind.
 contract UnservedAttestorStub is IUnservedAttestor {
     error UnservedProofUnavailable();
 

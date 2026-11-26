@@ -28,6 +28,11 @@ a TypeScript reference, Solidity reference contracts, and shared vectors.
 - A receipt counts only if `FlopReceiptRoot.verify(epoch, s, proof)` is true.
 - Everything the leaf does not name lives in the consumer: the pool binding,
   the EVM chain binding, the dedupe rule, and the lock's EVM addresses.
+- **v0.3, reclaim (IF-F12):** an unserved channel is proven by a proposed
+  second leaf kind, `FlopUnservedLeaf`, with its own typehash, in the **same**
+  sorted-pair tree under the **same** `ReceiptRoot`. `UnservedProofVerifier`
+  replaces the stub, and a served/unserved registry rules out double-dipping
+  (§9).
 
 The v0.1 recommendation was a domain-separated commitment to a per-epoch root
 as the jobId. That needed our own leaf, tree and registry. It is withdrawn in
@@ -75,7 +80,7 @@ All amounts and heights are integers (`bigint` in TypeScript, `uint64` or
 | jobId | commitment to the root and its domain | event key `keccak256(abi.encode(TAG, genesis, channelId, settledBlock, eventIndex))`; the leaf hash is the proof input |
 | Pool and chain binding | inside the leaf and the jobId | in the consumers (§4) |
 | Dedupe (IF-F11) | one nullifier per (channel, epoch) over state leaves | spent set per leaf hash, plus a switch for how leaves of one (channel, epoch) add up (§4.2) |
-| Reclaim (IF-F12) | proven by the channel's state leaf in the latest root | **cannot be proven** from a Settled-only tree; behind an attestor interface with a stub (§4.3, §6) |
+| Reclaim (IF-F12) | proven by the channel's state leaf in the latest root | **cannot be proven** from a Settled-only tree; behind an attestor interface with a stub (§4.3, §6). v0.3 proposes an unserved leaf kind and a verifier (§9) |
 | Hashes in TS | keccak-256 and BLAKE2b | keccak-256 only; BLAKE2b and the dual root are removed |
 | Watchers | `auditSnapshot`, `auditTransition` | removed; they audited our own format |
 
@@ -205,15 +210,17 @@ state. So reclaim calls
 ```solidity
 interface IUnservedAttestor {
     function verifyUnserved(bytes32 genesis, bytes32 channelId, uint64 epoch, bytes calldata attestation)
-        external view returns (uint64 lastFinalizedHeight, uint128 owed);
+        external returns (uint64 lastFinalizedHeight, uint128 owed);
 }
 ```
 
-`UnservedAttestorStub` is the only implementation shipped. It **always
-reverts** with `UnservedProofUnavailable`, so reclaim fails closed. The vectors
-exercise reclaim with a test-only attestor that returns whatever the test
-sets. That attestor tests the consumer's rules (timeout, latest root, race,
-waterfall). It is not a proposal for how unserved channels should be proven.
+In v0.2, `UnservedAttestorStub` was the only implementation. It **always
+reverts** with `UnservedProofUnavailable`, so reclaim fails closed, and the v2
+vectors still use it. They also exercise reclaim with a test-only attestor
+that returns whatever the test sets, to test the consumer's rules (timeout,
+latest root, race, waterfall). v0.3 adds a real implementation,
+`UnservedProofVerifier`, for the proposed unserved leaf kind (§9). The
+interface lost `view` because that verifier spends the proof.
 
 ## 5. Trust
 
@@ -225,16 +232,16 @@ waterfall). It is not a proposal for how unserved channels should be proven.
 | Each leaf is a real, finalized Settled event | no | attesters |
 | The epoch contains every Settled event of its range (completeness) | no | attesters |
 | `count` matches the tree | no | attesters |
-| A channel was not served (reclaim) | no; nothing exists yet | attestor (stub) |
+| A channel was not served (reclaim) | v0.3: its unserved record is in an attested root, the channel was never recorded served, each consumer spends it once (`UnservedProofVerifier`) | attesters, for the record itself and for completeness (§9.8, G13) |
 | Lock addresses belong to the Flop keys in the leaf | no | lock opener (§6, G4) |
 | Liveness: a root every epoch | no | attesters |
 
 ## 6. Honest gaps
 
-- **G1. Reclaim of unserved escrow cannot be proven.** See §4.3. Until
-  upstream or someone else provides an unserved or completeness statement,
-  reclaim is a stub and escrow for an unserved channel stays locked. Options
-  are listed in §7, question 1.
+- **G1. Reclaim of unserved escrow cannot be proven** from flop-receipt-root
+  v0.3.2 as it is. See §4.3. v0.3 proposes the missing statement, an
+  unserved leaf kind in the same tree (§9). Until upstream emits it, escrow
+  for an unserved channel stays locked on a real deployment (G11).
 - **G2. The sorted-pair tree binds no index and no leaf count.** A raw hash
   check accepts an inner node with the rest of the path (vector
   `inner-node-as-raw-leaf`). `FlopReceiptRoot.verify` is safe because it takes
@@ -282,8 +289,9 @@ below). The rest are for the Inference Finance spec owner.
    open or unserved channels at each checkpoint, such as
    `(channelId, lastFinalizedHeight, owed, status)`; (b) a signed completeness
    statement, for example a second tree sorted by `channelId` that allows
-   non-membership proofs; or (c) keeping reclaim outside the EVM. Until then,
-   `UnservedAttestorStub` stays in place.
+   non-membership proofs; or (c) keeping reclaim outside the EVM. v0.3 takes
+   option (a) in the form of a terminal-close record (§9) and offers it
+   upstream as a proposal.
 2. **Amount semantics (issue #4, Q2).** Are `minerPaid` and `aggregateGn` per
    event or cumulative per channel? Could the leaf gain a nonce or another
    monotone field? The answer decides between `per-leaf-sum` and
@@ -308,9 +316,9 @@ below). The rest are for the Inference Finance spec owner.
 7. **Epoch clock and claim window.** Epochs are now attester-chosen FLOP
    block ranges of varying length. Is a window counted in epochs (this
    proposal) acceptable, or should it be in FLOP blocks?
-8. **Unserved attestor candidates.** If upstream will not add unserved
-   leaves, who would sign an unserved statement, under which trust model,
-   and should it reuse the receipt-root attester set?
+8. **Unserved attestor candidates.** v0.3 assumes the receipt-root attester
+   set signs unserved records in the same root. If upstream will not add
+   them, who would sign an unserved statement, and under which trust model?
 9. **Frozen roots** (G3). Is a stranded lock after a freeze acceptable, or
    should a lock have an absolute fallback deadline? A deadline weakens
    provider safety.
@@ -337,7 +345,246 @@ below). The rest are for the Inference Finance spec owner.
 | T14 | Wrong settlement for a lock | channel, parties, model and freshness must match | OmerMinter | "settlement of another channel", "…another miner than the lock", "lock expects model Y", "settled before the lock's minFlopBlock" |
 | T15 | Job identity vs proof identity | event-key jobId is stable across leaf layout; a different eventIndex is a different job; leaf hash stays the proof input and spent-set key | hook, `jobIdOf` | jobId cases "same event key, different leaf layout", "different eventIndex" |
 
-## 9. Where things are
+Threats specific to the v0.3 unserved leaf kind (T16–T28) are in §9.7.
+
+## 9. v0.3: proving an unserved channel (the IF-F12 gap)
+
+**Status:** proposal. The unserved leaf kind below is **not** part of
+flop-receipt-root v0.3.2. The vendored contract is unchanged, and every
+v0.2 vector is byte-identical. [`docs/UNSERVED-LEAF-PROPOSAL.md`](docs/UNSERVED-LEAF-PROPOSAL.md)
+is the short version, written as a suggestion to the upstream maintainer.
+
+v0.2 could not reclaim the escrow of an unserved channel (G1): a Settled-only
+tree proves that an event happened, never that one did not. v0.3 proposes a
+second leaf kind, a signed record of a channel's terminal close with no
+service, and replaces `UnservedAttestorStub` with `UnservedProofVerifier`,
+which proves that record against the same `FlopReceiptRoot`.
+
+### 9.1 Decision: one shared tree, not a sibling root
+
+Unserved leaves live **in the same sorted-pair tree, under the same EIP-712
+`ReceiptRoot`**, as the Settled leaves of the epoch. A shared tree is safe for
+these reasons:
+
+1. **Domain separation by typehash.** Each leaf is
+   `keccak(keccak(abi.encode(TYPEHASH, ...)))`, and the first word of the inner
+   preimage is the kind's typehash: `LEAF_TYPEHASH` for Settled,
+   `UNSERVED_TYPEHASH = keccak256(UNSERVED_LEAF_TYPE)` for unserved. If a
+   Settled leaf equalled an unserved leaf, two preimages that differ in their
+   first word would collide under keccak-256.
+2. **Length separation.** The preimages are static ABI encodings of different
+   lengths, 416 bytes (Settled) and 384 bytes (unserved). No field boundary can
+   be shifted to make one parse as the other (vector `crossKind`).
+3. **No node confusion.** Both kinds are double-hashed, so a 64-byte inner node
+   is a leaf of neither kind. G2 holds for both kinds.
+4. **Each verifier is closed over its kind.** `FlopReceiptRoot.verify` takes a
+   `Settlement` struct and hashes it with `LEAF_TYPEHASH`; an unserved leaf and
+   its proof can only reach it as a Settlement, which hashes to a different
+   leaf. `UnservedProofVerifier` hashes with `UNSERVED_TYPEHASH` only. Vector
+   steps "cross-kind: ..." and the fuzz test `testFuzz_crossKindNeverVerifies`
+   pin both directions.
+5. **Nothing upstream changes on chain.** The contract, `RootMsg`, the EIP-712
+   domain, the tree rules, `MAX_PROOF`, the epoch rules and `freeze` stay as
+   they are. Only the attesters' epoch builder learns a second leaf kind.
+6. **Contradictions become provable.** Because both kinds sit under one
+   quorum-signed root of one contract, a Settled leaf and an unserved record
+   for one channel, or two different unserved records for one channel, can
+   both be verified on chain by anyone. Either pair freezes the verifier
+   (§9.5).
+
+Costs we accept: `RootMsg.count` now counts both kinds. Nothing on chain reads
+`count` (it cannot be checked, G2), but an indexer that reads it as "number of
+Settled events" would be wrong. Rebuilding an epoch's tree needs both kinds.
+
+A **sibling root** (a second tree per epoch) is rejected because it needs a
+second signed message, or a new `RootMsg` field, and so a fork of the
+contract. Two roots per epoch can also drift: one signed without the other, or
+over different block ranges. `FlopReceiptRoot.freeze` would not see
+equivocation in the sibling, and a Settled-vs-unserved contradiction would
+span two contracts. None of the shared tree's risks needs a sibling root.
+
+### 9.2 The unserved leaf
+
+```text
+FlopUnservedLeaf(bytes32 genesis,bytes32 channelId,bytes32 agent,bytes32 miner,bytes32 modelHash,uint128 escrow,uint64 openedBlock,uint64 expiryBlock,uint64 closedBlock,bytes32 closedBlockHash,uint32 eventIndex)
+
+UNSERVED_TYPEHASH = keccak256(UNSERVED_LEAF_TYPE)
+                  = 0xcc21fccf8c85e959fcc8ac8c1b5ed108fdd71908eff6644e5aa94025c4351a1c
+leaf = keccak256(keccak256(abi.encode(UNSERVED_TYPEHASH, genesis, channelId, agent, miner,
+           modelHash, escrow, openedBlock, expiryBlock, closedBlock, closedBlockHash, eventIndex)))
+```
+
+The encoding is 12 static words (384 bytes). A record is valid only if
+`openedBlock <= expiryBlock <= closedBlock`.
+
+| Field | Meaning on FLOP |
+|---|---|
+| `genesis` | FLOP genesis hash, as in a Settled leaf |
+| `channelId` | the channel |
+| `agent`, `miner`, `modelHash` | the channel's parties and model, encoded exactly as in its Settled leaves, so a lock can be checked the same way |
+| `escrow` | escrow locked at open (`uint128`, as `Settlement.escrow`) |
+| `openedBlock` | block of the channel's open event |
+| `expiryBlock` | expiry height fixed at open |
+| `closedBlock`, `closedBlockHash`, `eventIndex` | block, block hash and event index of the terminal close: the close's event key, parallel to `settledBlock`, `settledBlockHash`, `eventIndex` |
+
+There is no amount field: an unserved channel owes nothing.
+
+### 9.3 What makes a channel unserved
+
+A channel is unserved, and an attester may sign its record, if and only if all
+three hold:
+
+1. **Expiry close.** The channel's terminal transition, at `closedBlock` and
+   `eventIndex`, is an expiry close with refund: not `Settled`, not
+   `force_settled`. The exact pallet event (for example an `Expired` or
+   `Closed` event of `computeChannel`) must be confirmed upstream (Q11). If
+   FLOP has no explicit terminal expiry event, the proposal asks for one; an
+   implicit expiry cannot be given an event key.
+2. **No settlement ever.** The channel has no Settled or force_settled event at
+   any block from `openedBlock` to `closedBlock`. The close is terminal, so
+   none can follow.
+3. **Finalized and in range.** `closedBlock` is AlephBFT-finalized and lies
+   inside `[fromBlock, toBlock]` of the epoch whose root holds the leaf.
+   `RootMsg.toBlockHash` pins the head of that range, and `closedBlockHash`
+   pins the close block itself, so anyone with a FLOP node can check the
+   record.
+
+A Settled event with `aggregateGn = 0` is a Settled event, so its channel is
+**not** unserved (G12).
+
+### 9.4 Dedupe key, epoch binding, finality
+
+- **Dedupe key:** `unservedKey = keccak256(abi.encode(UNSERVED_KEY_TAG, genesis, channelId))`
+  with `UNSERVED_KEY_TAG = keccak256("InferenceFi.IF-D8.unservedKey.v1")`
+  (`0xb955dd6d…31eced34`). There is at most one unserved record per channel,
+  ever, because the close is terminal. The key leaves out `closedBlock` on
+  purpose, so two different records for one channel share a key and are a
+  provable contradiction (`proveDoubleUnserved`). Settled leaves keep the
+  event-key jobId (§4.1), since a channel may settle more than once.
+- **Epoch binding:** a record verifies only in the epoch whose block range
+  contains `closedBlock`. Epochs are contiguous and disjoint, so that is
+  exactly one epoch. The attestation names it as `recordEpoch`, and any other
+  epoch fails (step "U3's record presented as epoch 1").
+- **Checkpoint:** reclaim still uses the **latest** epoch as its checkpoint
+  (`StaleRoot`), and the record's epoch must not be later
+  (`recordEpoch <= epoch`). The record may come from any earlier epoch (step
+  "U2's epoch-1 record under the epoch-2 checkpoint").
+- **Timeout facts:** `lastFinalizedHeight = openedBlock` and `owed = 0`. An
+  unserved channel's last finalized state is its opening state. Reclaim opens
+  once the checkpoint's `toBlock >= openedBlock + N + W`, by the unchanged
+  Flop rule (Q12 asks whether `closedBlock` should be used instead).
+- **Finality:** attesters include only finalized blocks, as for Settled
+  leaves, and AlephBFT finality is irreversible. The EVM cannot check this; it
+  is part of the attester trust (§5).
+
+### 9.5 No double-dipping
+
+| Rule | How | Where |
+|---|---|---|
+| **R1. A channel with any Settled leaf never reclaims.** | (a) The honest builder refuses an unserved record for any channel that ever settled (`builderCases`). (b) Every consumer that pays on a Settled leaf records the channel served (`ReceiptJobHook.tag`, `OmerMinterConsumer.redeem`), and `recordServed` is open to anyone. The verifier then refuses the channel's unserved record (`ChannelServed`). (c) If a root signs both kinds for one channel, anyone can `proveConflict`, and the verifier freezes. | builder, hook, minter, verifier |
+| **R2. A reclaim and a payout never both spend.** | Within one minter, a lock's status is terminal (`AlreadySettled`). Across consumers, a reclaim records the channel unserved, and a later Settled leaf for it is refused by the hook and by redeem (`ChannelUnserved`). AgentRewards needs the hook's binding, which then never exists (`NotBoundToPool`). The other order, redeem or tag first, gives `ChannelServed` on reclaim. | minter, verifier, hook, rewards |
+| **R3. A reclaim cannot be replayed across epochs.** | The spend nullifier is keyed by `(consumer, unservedKey)`, not by epoch. The record verifies in one epoch only, and reclaim uses only the latest root. | verifier, minter |
+
+The nullifier is **per consumer** (`msg.sender`), not global. With a global
+nullifier, anyone could call `verifyUnserved` directly to spend a channel's
+record before its minter does, and strand the escrow. Each consumer holds
+its own escrow and spends a channel once. Recording served or unserved is
+open to anyone, because it only records facts the attesters signed.
+
+Residual risk for R1: a dishonest quorum could sign an unserved record for a
+channel whose Settled leaf nobody has recorded yet. The reclaim succeeds until
+someone calls `recordServed` or `proveConflict`. This is the same trust that
+already covers Settled completeness (G3, G13), and watchers can close the
+window by recording served channels as roots arrive.
+
+### 9.6 UnservedProofVerifier
+
+`foundry/src/UnservedProofVerifier.sol` and
+`src/consumer/unservedVerifier.ts` have the same rules and error names. The
+verifier implements `IUnservedAttestor` (reclaim) and `IServedRegistry`
+(served recording). `IUnservedAttestor.verifyUnserved` is no longer `view`.
+
+| Call | Checks, in order |
+|---|---|
+| `verifyUnserved(genesis, channelId, epoch, attestation)` | `VerifierFrozen`; `BadAttestation` (canonical bytes only); `AttestationMismatch` (record's genesis or channel); `UnservedProofRejected` if `recordEpoch > epoch`; then `recordUnserved`; `UnservedSpent` (per caller and channel); returns `(openedBlock, 0)` |
+| `recordUnserved(epoch, record, proof)` | `VerifierFrozen`; `UnservedProofRejected` (`verify`'s rules for this kind: roots not frozen, at most 64 siblings, accepted non-empty epoch, contract genesis, `closedBlock` in range, field order, sorted-pair path); `ChannelServed` |
+| `recordServed(epoch, settlement, proof)` | `ProofRejected` (`FlopReceiptRoot.verify`); `ChannelUnserved` |
+| `proveConflict(sEpoch, s, sProof, uEpoch, u, uProof)` | `VerifierFrozen`; `NotAConflict` unless both verify and name one genesis and channel; then freezes |
+| `proveDoubleUnserved(e1, u1, p1, e2, u2, p2)` | `VerifierFrozen`; `NotAConflict` unless both verify, name one channel, and differ; then freezes |
+
+**Attestation bytes:** `abi.encode(uint64 recordEpoch, UnservedRecord u, bytes32[] proof)`.
+Word 0 is `recordEpoch`, words 1–11 are the record, word 12 is the proof
+offset (416), word 13 is the length `n`, and `n` words follow: `448 + 32n`
+bytes, nothing else (`attestationCases`). The Solidity decoder checks the
+offset, the exact length, clean high bits and the field order before it calls
+`abi.decode`, so `abi.decode` cannot revert with empty data.
+
+**Wiring.**
+
+- `ReceiptJobHook` takes a `Deployment` struct with a `served` registry (zero
+  address: not wired) and records the channel served on every successful tag.
+- `OmerMinterConsumer` takes a `served` registry too and records the channel
+  served on every redeem.
+- The v0.3 minter uses the verifier as its attestor, and the timeout, latest
+  root, race and waterfall rules of §4.3 are unchanged.
+
+The v2 vectors run with the registry unwired and the stub.
+
+The TypeScript minter calls the attestor's optional `checkpoint()` and undoes
+the verifier's writes if the reclaim then fails (for example
+`TimeoutNotReached`). This models the EVM revert of the whole call (step "the
+failed reclaim left no trace"; Foundry `test_failedReclaimLeavesNoTrace`).
+
+### 9.7 Threat model: unserved leaves
+
+| # | Threat | Mitigation | Enforced by | Vectors (`vectors/if-d8-v3.json`) |
+|---|---|---|---|---|
+| T16 | Unserved leaf passed off as Settled, or the reverse | typehash first word, different lengths, each verifier hashes its own kind | `verify`, verifier | `crossKind`; "cross-kind: B's Settled leaf read as an unserved record", "cross-kind: U1's unserved leaf read as a Settlement" |
+| T17 | Reclaim of a served channel | served registry fed by hook, redeem and anyone; `ChannelServed` | hook, minter, verifier | "A was tagged by the hook: no reclaim", "B was recorded served by a stranger: no reclaim", "C was redeemed: …", "A cannot be recorded unserved" |
+| T18 | Payout after a reclaim | unserved registry; `ChannelUnserved` at hook, redeem and `recordServed` | verifier, hook, minter | "U3 was recorded unserved: the hook refuses its Settled leaf", "m2's lock on U3: the redeem is refused", "U3 cannot be recorded served" |
+| T19 | Reclaim replayed across epochs or consumers | nullifier per (consumer, unservedKey); terminal lock status | verifier, minter | "consumer X again", "consumer X replays U1 under the epoch-2 checkpoint", "the lock is terminal" |
+| T20 | Griefing by spending another consumer's record | per-consumer nullifier | verifier | "m2's own lock on U1: another consumer, its own escrow", check "U1 spent by m1, m2 and X" |
+| T21 | Record in the wrong epoch, or a future one | `closedBlock` in the named epoch's range; `recordEpoch <= epoch`; unsubmitted epochs fail | verifier | "U3's record presented as epoch 1", "…the unsubmitted epoch 3", "…under the older epoch-1 checkpoint", "record epoch after the checkpoint epoch" |
+| T22 | Forged or wrong-channel record | sorted-pair path; record's genesis and channel must match the lock | verifier | "forged proof", "record of another channel", "record of another genesis", `unservedVerifyCases` |
+| T23 | Malleable attestation | canonical bytes only | verifier | `attestationCases`; "non-canonical attestation (trailing word)", "empty attestation" |
+| T24 | Contradicting root (Settled + unserved, or two unserved) | anyone proves it; the verifier freezes and refuses every reclaim | verifier | "A settled in epoch 1 and closed unserved in epoch 3: freeze", "two unserved records for U1 in epochs 1 and 3: freeze", "no reclaim through a frozen verifier" |
+| T25 | Out-of-order record (opened after expiry, expiry after close) | field rule in `verify` and in the decoder | verifier | verify cases "expiry after the close…", "opened after expiry…"; attestation cases |
+| T26 | Early reclaim | `openedBlock + N + W <= checkpoint.toBlock`; failed reclaim leaves no trace | minter | "U2 opened 1900: 1999 < 2020", "the failed reclaim left no trace" |
+| T27 | Frozen receipt roots | minter refuses first (`RootsFrozen`); verifier proves nothing | minter, verifier | "frozen roots: the minter refuses…", "frozen roots: an unfrozen verifier proves no unserved record" |
+| T28 | Dishonest builder | builder rules are normative and pinned | attesters | `builderCases` (one violation each) |
+
+### 9.8 Gaps (v0.3)
+
+- **G11. Not upstream.** flop-receipt-root v0.3.2 has no unserved leaves. Until
+  its builder emits them, `UnservedProofVerifier` has nothing to verify on a
+  real deployment, and the pallet event behind condition 1 is unconfirmed.
+- **G12. A zero-compute Settled leaf strands the lock.** Redeem refuses it
+  (`NotServed`, `aggregateGn = 0`). Reclaim is refused too, because the
+  channel has a Settled leaf (R1). The escrow stays locked. One fix is a
+  consumer-side rule that a zero-compute Settled leaf settles the lock with
+  `owed = 0` (a refund); this is a question for the spec owner (Q13).
+- **G13. Attesters are trusted for unserved records too.** If a quorum omits
+  a Settled event and signs an unserved record, nothing on chain can tell
+  unless the Settled leaf appears in some root. The freeze is fail-closed.
+- **G14. A frozen verifier strands unserved locks** (like G3). Recovery means
+  a new verifier and minter, with the migration problem of G10.
+- **G15. One record per channel.** A channel that could legally close
+  unserved twice (re-opened under the same id) would freeze the verifier.
+  This assumes FLOP channel ids are never reused (Q11).
+
+### 9.9 Open questions (v0.3)
+
+11. **The pallet event.** Which FLOP event marks an expiry close with refund?
+    Is it explicit, with an event index? Are channel ids ever reused?
+12. **Timeout base.** Should the reclaim timeout count from `openedBlock` (the
+    last finalized state, as now) or from `closedBlock`?
+13. **Zero-compute Settled** (G12). Should a Settled leaf with
+    `aggregateGn = 0` settle a lock as a refund?
+14. **`count` semantics.** Is it acceptable upstream that `count` counts both
+    kinds, or should the unserved kind wait for a `RootMsg` version that
+    counts them separately?
+
+## 10. Where things are
 
 | Concern | TypeScript | Solidity | Vectors (`vectors/if-d8-v2.json`) |
 |---|---|---|---|
@@ -345,14 +592,18 @@ below). The rest are for the Inference Finance spec owner.
 | Hook, hookData | `src/consumer/hook.ts`, `src/format/hookData.ts` | `foundry/src/ReceiptJobHook.sol` | `hookDataCases`, scenario `tag` steps |
 | AgentRewards | `src/consumer/rewards.ts` | `foundry/src/AgentRewardsConsumer.sol` | scenario `claim` steps, `totals` |
 | OmerMinter | `src/consumer/minter.ts`, `src/consumer/waterfall.ts` | `foundry/src/OmerMinterConsumer.sol`, `IUnservedAttestor.sol`, `UnservedAttestorStub.sol` | scenario `open`, `redeem`, `reclaim` steps |
+| v0.3 unserved leaf | `src/format/unserved.ts` | `foundry/src/UnservedProofVerifier.sol` | `vectors/if-d8-v3.json`: `format`, `unservedLeaves`, `crossKind`, `mixedTrees`, `builderCases`, `unservedVerifyCases`, `attestationCases` |
+| v0.3 verifier and wiring | `src/consumer/unservedVerifier.ts`, `hook.ts`, `minter.ts` | `foundry/src/UnservedProofVerifier.sol`, `IServedRegistry.sol`, `ReceiptJobHook.sol`, `OmerMinterConsumer.sol` | `vectors/if-d8-v3.json` scenario (67 steps) |
 | Upstream cross-check | `tests/upstream.test.ts` | `vendor/flop-receipt-root/contracts/test/` | upstream `test/fixtures/epoch.json` |
 
-Every expected outcome in `scripts/vectors.ts` is written by hand, and the
-generator throws if a model disagrees. Each step also carries the Solidity
-revert selector, and `foundry/test/ConsumerVectors.t.sol` replays every step
-against the real `FlopReceiptRoot` and the reference contracts.
+Every expected outcome in `scripts/vectors.ts` and `scripts/vectors-v3.ts` is
+written by hand, and the generators throw if a model disagrees. Each step also
+carries the Solidity revert selector, and `foundry/test/ConsumerVectors.t.sol`
+and `ConsumerVectorsV3.t.sol` replay every step against the real
+`FlopReceiptRoot` and the reference contracts. `builderCases` are off-chain
+and replayed by vitest only.
 
-## 10. References
+## 11. References
 
 Only public specifications are cited. No third-party code is copied except
 the vendored, MIT-licensed flop-receipt-root files, which are attributed in
