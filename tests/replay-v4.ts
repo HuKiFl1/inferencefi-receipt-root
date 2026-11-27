@@ -5,13 +5,13 @@ import { fileURLToPath } from "node:url";
 import type * as Lib from "../src/index.js";
 import type { M } from "./replay.js";
 
-/** Replays vectors/if-d8-v3.json against a copy of the library (the real one, or a mutant). */
+/** Replays vectors/if-d8-v4.json against a copy of the library (the real one, or a mutant). */
 type Hex = Lib.Hex;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type J = Record<string, any>;
 
-export const VECTORS_V3_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors", "if-d8-v3.json");
-export const loadVectorsV3 = (): J => JSON.parse(readFileSync(VECTORS_V3_PATH, "utf8")) as J;
+export const VECTORS_V4_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors", "if-d8-v4.json");
+export const loadVectorsV4 = (): J => JSON.parse(readFileSync(VECTORS_V4_PATH, "utf8")) as J;
 
 const big = (v: string | number): bigint => BigInt(v);
 const msgOf = (j: J): Lib.RootMsg => ({
@@ -281,7 +281,7 @@ export function replayScenarioV3(m: M, v: J): void {
   }
 }
 
-export function replayAllV3(m: M, v: J): void {
+export function replayAllV4(m: M, v: J): void {
   replayFormatV3(m, v);
   replayScenarioV3(m, v);
 }

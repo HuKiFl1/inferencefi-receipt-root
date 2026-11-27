@@ -48,7 +48,7 @@ export const ErrorCode = {
   UnservedProofUnavailable: "UnservedProofUnavailable",
   AttestationMismatch: "AttestationMismatch",
   TimeoutNotReached: "TimeoutNotReached",
-  // UnservedProofVerifier (IF-D8 v0.3)
+  // UnservedProofVerifier (IF-D8 v0.4)
   BadAttestation: "BadAttestation",
   UnservedProofRejected: "UnservedProofRejected",
   ChannelServed: "ChannelServed",

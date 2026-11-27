@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { type M, loadVectors, replayAll } from "./replay.js";
-import { loadVectorsV3, replayAllV3 } from "./replay-v3.js";
+import { loadVectorsV4, replayAllV4 } from "./replay-v4.js";
 
 /**
  * Single-point mutants of src/. Each must make the v2 or v3 vector replay,
@@ -56,7 +56,7 @@ const MUTANTS: readonly Mutant[] = [
   { name: "N + W drops W", file: "consumer/waterfall.ts", from: "finalizedHeight + stalenessBlocks + challengeWindowBlocks", to: "finalizedHeight + stalenessBlocks" },
   { name: "hookData offset not checked", file: "format/hookData.ts", from: 'fail(ErrorCode.INVALID_INPUT, "non-canonical proof offset")', to: "void 0" },
 
-  // ---- v0.3: unserved leaf kind and UnservedProofVerifier
+  // ---- v0.4: unserved leaf kind and UnservedProofVerifier
   { name: "unserved single keccak leaf", file: "format/unserved.ts", from: "keccak256(keccak256(encodeUnserved(u)))", to: "keccak256(encodeUnserved(u))" },
   { name: "unserved encoding drops the typehash", file: "format/unserved.ts", from: "concatBytes(bytes32Word(UNSERVED_TYPEHASH), ...unservedWords(u))", to: "concatBytes(...unservedWords(u))" },
   { name: "unserved key ignores genesis", file: "format/unserved.ts", from: 'bytes32Word(UNSERVED_KEY_TAG), bytes32Word(genesis, "genesis"), ', to: "bytes32Word(UNSERVED_KEY_TAG), " },
@@ -87,7 +87,7 @@ const MUTANTS: readonly Mutant[] = [
 ];
 
 const vectors = loadVectors();
-const vectorsV3 = loadVectorsV3();
+const vectorsV4 = loadVectorsV4();
 const fixture = JSON.parse(readFileSync(join(root, "vendor/flop-receipt-root/test/fixtures/epoch.json"), "utf8")) as {
   msg: { root: string };
   items: { fields: Parameters<M["settlementFromJson"]>[0] }[];
@@ -95,7 +95,7 @@ const fixture = JSON.parse(readFileSync(join(root, "vendor/flop-receipt-root/tes
 
 function battery(m: M): void {
   replayAll(m, vectors);
-  replayAllV3(m, vectorsV3);
+  replayAllV4(m, vectorsV4);
   const leaves = fixture.items.map((it) => m.leafOf(m.settlementFromJson(it.fields)));
   if (m.buildTree(leaves).root !== fixture.msg.root) throw new Error("upstream fixture root differs");
 }

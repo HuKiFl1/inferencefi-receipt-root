@@ -34,7 +34,7 @@ contract ReceiptJobHook {
     FlopReceiptRoot public immutable ROOTS;
     uint256 public immutable EVM_CHAIN_ID;
     address public immutable POOL_MANAGER;
-    /// @notice v0.3: every tagged channel is recorded served here (zero address: not wired).
+    /// @notice v0.4: every tagged channel is recorded served here (zero address: not wired).
     IServedRegistry public immutable SERVED;
 
     mapping(bytes32 poolId => bool) public isPool;

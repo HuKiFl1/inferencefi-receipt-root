@@ -64,8 +64,8 @@ export const arbLeaves = (min: number, max: number) =>
 
 export const arbHex32 = fc.uint8Array({ minLength: 32, maxLength: 32 }).map((b) => bytesToHex(b));
 
-/** Error codes introduced by IF-D8 v0.3; vectors/if-d8-v3.json must reach each of them. */
-export const V3_ERROR_CODES: readonly string[] = [
+/** Error codes introduced by IF-D8 v0.4; vectors/if-d8-v4.json must reach each of them. */
+export const V4_ERROR_CODES: readonly string[] = [
   "BadAttestation",
   "UnservedProofRejected",
   "ChannelServed",

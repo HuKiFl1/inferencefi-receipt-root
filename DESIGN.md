@@ -1,6 +1,6 @@
 # IF-D8: the hook jobId as a Flop receipt root
 
-**Status:** proposal v0.3 for Inference Finance decision IF-D8, pending the
+**Status:** proposal v0.4 for Inference Finance decision IF-D8, pending the
 spec owner and palmer, and pending the remaining answers to
 [flop-receipt-root issue #4](https://github.com/xbtMelchizedek/flop-receipt-root/issues/4)
 (Q4, the hook jobId, is answered in commit 19042c3 and the comment on that
@@ -28,7 +28,7 @@ a TypeScript reference, Solidity reference contracts, and shared vectors.
 - A receipt counts only if `FlopReceiptRoot.verify(epoch, s, proof)` is true.
 - Everything the leaf does not name lives in the consumer: the pool binding,
   the EVM chain binding, the dedupe rule, and the lock's EVM addresses.
-- **v0.3, reclaim (IF-F12):** an unserved channel is proven by a proposed
+- **v0.4, reclaim (IF-F12):** an unserved channel is proven by a proposed
   second leaf kind, `FlopUnservedLeaf`, with its own typehash, in the **same**
   sorted-pair tree under the **same** `ReceiptRoot`. `UnservedProofVerifier`
   replaces the stub, and a served/unserved registry rules out double-dipping
@@ -80,7 +80,7 @@ All amounts and heights are integers (`bigint` in TypeScript, `uint64` or
 | jobId | commitment to the root and its domain | event key `keccak256(abi.encode(TAG, genesis, channelId, settledBlock, eventIndex))`; the leaf hash is the proof input |
 | Pool and chain binding | inside the leaf and the jobId | in the consumers (§4) |
 | Dedupe (IF-F11) | one nullifier per (channel, epoch) over state leaves | spent set per leaf hash, plus a switch for how leaves of one (channel, epoch) add up (§4.2) |
-| Reclaim (IF-F12) | proven by the channel's state leaf in the latest root | **cannot be proven** from a Settled-only tree; behind an attestor interface with a stub (§4.3, §6). v0.3 proposes an unserved leaf kind and a verifier (§9) |
+| Reclaim (IF-F12) | proven by the channel's state leaf in the latest root | **cannot be proven** from a Settled-only tree; behind an attestor interface with a stub (§4.3, §6). v0.4 proposes an unserved leaf kind and a verifier (§9) |
 | Hashes in TS | keccak-256 and BLAKE2b | keccak-256 only; BLAKE2b and the dual root are removed |
 | Watchers | `auditSnapshot`, `auditTransition` | removed; they audited our own format |
 
@@ -218,7 +218,7 @@ In v0.2, `UnservedAttestorStub` was the only implementation. It **always
 reverts** with `UnservedProofUnavailable`, so reclaim fails closed, and the v2
 vectors still use it. They also exercise reclaim with a test-only attestor
 that returns whatever the test sets, to test the consumer's rules (timeout,
-latest root, race, waterfall). v0.3 adds a real implementation,
+latest root, race, waterfall). v0.4 adds a real implementation,
 `UnservedProofVerifier`, for the proposed unserved leaf kind (§9). The
 interface lost `view` because that verifier spends the proof.
 
@@ -232,14 +232,14 @@ interface lost `view` because that verifier spends the proof.
 | Each leaf is a real, finalized Settled event | no | attesters |
 | The epoch contains every Settled event of its range (completeness) | no | attesters |
 | `count` matches the tree | no | attesters |
-| A channel was not served (reclaim) | v0.3: its unserved record is in an attested root, the channel was never recorded served, each consumer spends it once (`UnservedProofVerifier`) | attesters, for the record itself and for completeness (§9.8, G13) |
+| A channel was not served (reclaim) | v0.4: its unserved record is in an attested root, the channel was never recorded served, each consumer spends it once (`UnservedProofVerifier`) | attesters, for the record itself and for completeness (§9.8, G13) |
 | Lock addresses belong to the Flop keys in the leaf | no | lock opener (§6, G4) |
 | Liveness: a root every epoch | no | attesters |
 
 ## 6. Honest gaps
 
 - **G1. Reclaim of unserved escrow cannot be proven** from flop-receipt-root
-  v0.3.2 as it is. See §4.3. v0.3 proposes the missing statement, an
+  v0.3.2 as it is. See §4.3. v0.4 proposes the missing statement, an
   unserved leaf kind in the same tree (§9). Until upstream emits it, escrow
   for an unserved channel stays locked on a real deployment (G11).
 - **G2. The sorted-pair tree binds no index and no leaf count.** A raw hash
@@ -289,7 +289,7 @@ below). The rest are for the Inference Finance spec owner.
    open or unserved channels at each checkpoint, such as
    `(channelId, lastFinalizedHeight, owed, status)`; (b) a signed completeness
    statement, for example a second tree sorted by `channelId` that allows
-   non-membership proofs; or (c) keeping reclaim outside the EVM. v0.3 takes
+   non-membership proofs; or (c) keeping reclaim outside the EVM. v0.4 takes
    option (a) in the form of a terminal-close record (§9) and offers it
    upstream as a proposal.
 2. **Amount semantics (issue #4, Q2).** Are `minerPaid` and `aggregateGn` per
@@ -316,7 +316,7 @@ below). The rest are for the Inference Finance spec owner.
 7. **Epoch clock and claim window.** Epochs are now attester-chosen FLOP
    block ranges of varying length. Is a window counted in epochs (this
    proposal) acceptable, or should it be in FLOP blocks?
-8. **Unserved attestor candidates.** v0.3 assumes the receipt-root attester
+8. **Unserved attestor candidates.** v0.4 assumes the receipt-root attester
    set signs unserved records in the same root. If upstream will not add
    them, who would sign an unserved statement, and under which trust model?
 9. **Frozen roots** (G3). Is a stranded lock after a freeze acceptable, or
@@ -345,9 +345,9 @@ below). The rest are for the Inference Finance spec owner.
 | T14 | Wrong settlement for a lock | channel, parties, model and freshness must match | OmerMinter | "settlement of another channel", "…another miner than the lock", "lock expects model Y", "settled before the lock's minFlopBlock" |
 | T15 | Job identity vs proof identity | event-key jobId is stable across leaf layout; a different eventIndex is a different job; leaf hash stays the proof input and spent-set key | hook, `jobIdOf` | jobId cases "same event key, different leaf layout", "different eventIndex" |
 
-Threats specific to the v0.3 unserved leaf kind (T16–T28) are in §9.7.
+Threats specific to the v0.4 unserved leaf kind (T16–T28) are in §9.7.
 
-## 9. v0.3: proving an unserved channel (the IF-F12 gap)
+## 9. v0.4: proving an unserved channel (the IF-F12 gap)
 
 **Status:** proposal. The unserved leaf kind below is **not** part of
 flop-receipt-root v0.3.2. The vendored contract is unchanged, and every
@@ -355,7 +355,7 @@ v0.2 vector is byte-identical. [`docs/UNSERVED-LEAF-PROPOSAL.md`](docs/UNSERVED-
 is the short version, written as a suggestion to the upstream maintainer.
 
 v0.2 could not reclaim the escrow of an unserved channel (G1): a Settled-only
-tree proves that an event happened, never that one did not. v0.3 proposes a
+tree proves that an event happened, never that one did not. v0.4 proposes a
 second leaf kind, a signed record of a channel's terminal close with no
 service, and replaces `UnservedAttestorStub` with `UnservedProofVerifier`,
 which proves that record against the same `FlopReceiptRoot`.
@@ -525,7 +525,7 @@ offset, the exact length, clean high bits and the field order before it calls
   address: not wired) and records the channel served on every successful tag.
 - `OmerMinterConsumer` takes a `served` registry too and records the channel
   served on every redeem.
-- The v0.3 minter uses the verifier as its attestor, and the timeout, latest
+- The v0.4 minter uses the verifier as its attestor, and the timeout, latest
   root, race and waterfall rules of §4.3 are unchanged.
 
 The v2 vectors run with the registry unwired and the stub.
@@ -537,7 +537,7 @@ failed reclaim left no trace"; Foundry `test_failedReclaimLeavesNoTrace`).
 
 ### 9.7 Threat model: unserved leaves
 
-| # | Threat | Mitigation | Enforced by | Vectors (`vectors/if-d8-v3.json`) |
+| # | Threat | Mitigation | Enforced by | Vectors (`vectors/if-d8-v4.json`) |
 |---|---|---|---|---|
 | T16 | Unserved leaf passed off as Settled, or the reverse | typehash first word, different lengths, each verifier hashes its own kind | `verify`, verifier | `crossKind`; "cross-kind: B's Settled leaf read as an unserved record", "cross-kind: U1's unserved leaf read as a Settlement" |
 | T17 | Reclaim of a served channel | served registry fed by hook, redeem and anyone; `ChannelServed` | hook, minter, verifier | "A was tagged by the hook: no reclaim", "B was recorded served by a stranger: no reclaim", "C was redeemed: …", "A cannot be recorded unserved" |
@@ -553,7 +553,7 @@ failed reclaim left no trace"; Foundry `test_failedReclaimLeavesNoTrace`).
 | T27 | Frozen receipt roots | minter refuses first (`RootsFrozen`); verifier proves nothing | minter, verifier | "frozen roots: the minter refuses…", "frozen roots: an unfrozen verifier proves no unserved record" |
 | T28 | Dishonest builder | builder rules are normative and pinned | attesters | `builderCases` (one violation each) |
 
-### 9.8 Gaps (v0.3)
+### 9.8 Gaps (v0.4)
 
 - **G11. Not upstream.** flop-receipt-root v0.3.2 has no unserved leaves. Until
   its builder emits them, `UnservedProofVerifier` has nothing to verify on a
@@ -572,7 +572,7 @@ failed reclaim left no trace"; Foundry `test_failedReclaimLeavesNoTrace`).
   unserved twice (re-opened under the same id) would freeze the verifier.
   This assumes FLOP channel ids are never reused (Q11).
 
-### 9.9 Open questions (v0.3)
+### 9.9 Open questions (v0.4)
 
 11. **The pallet event.** Which FLOP event marks an expiry close with refund?
     Is it explicit, with an event index? Are channel ids ever reused?
@@ -592,14 +592,14 @@ failed reclaim left no trace"; Foundry `test_failedReclaimLeavesNoTrace`).
 | Hook, hookData | `src/consumer/hook.ts`, `src/format/hookData.ts` | `foundry/src/ReceiptJobHook.sol` | `hookDataCases`, scenario `tag` steps |
 | AgentRewards | `src/consumer/rewards.ts` | `foundry/src/AgentRewardsConsumer.sol` | scenario `claim` steps, `totals` |
 | OmerMinter | `src/consumer/minter.ts`, `src/consumer/waterfall.ts` | `foundry/src/OmerMinterConsumer.sol`, `IUnservedAttestor.sol`, `UnservedAttestorStub.sol` | scenario `open`, `redeem`, `reclaim` steps |
-| v0.3 unserved leaf | `src/format/unserved.ts` | `foundry/src/UnservedProofVerifier.sol` | `vectors/if-d8-v3.json`: `format`, `unservedLeaves`, `crossKind`, `mixedTrees`, `builderCases`, `unservedVerifyCases`, `attestationCases` |
-| v0.3 verifier and wiring | `src/consumer/unservedVerifier.ts`, `hook.ts`, `minter.ts` | `foundry/src/UnservedProofVerifier.sol`, `IServedRegistry.sol`, `ReceiptJobHook.sol`, `OmerMinterConsumer.sol` | `vectors/if-d8-v3.json` scenario (67 steps) |
+| v0.4 unserved leaf | `src/format/unserved.ts` | `foundry/src/UnservedProofVerifier.sol` | `vectors/if-d8-v4.json`: `format`, `unservedLeaves`, `crossKind`, `mixedTrees`, `builderCases`, `unservedVerifyCases`, `attestationCases` |
+| v0.4 verifier and wiring | `src/consumer/unservedVerifier.ts`, `hook.ts`, `minter.ts` | `foundry/src/UnservedProofVerifier.sol`, `IServedRegistry.sol`, `ReceiptJobHook.sol`, `OmerMinterConsumer.sol` | `vectors/if-d8-v4.json` scenario (67 steps) |
 | Upstream cross-check | `tests/upstream.test.ts` | `vendor/flop-receipt-root/contracts/test/` | upstream `test/fixtures/epoch.json` |
 
-Every expected outcome in `scripts/vectors.ts` and `scripts/vectors-v3.ts` is
+Every expected outcome in `scripts/vectors.ts` and `scripts/vectors-v4.ts` is
 written by hand, and the generators throw if a model disagrees. Each step also
 carries the Solidity revert selector, and `foundry/test/ConsumerVectors.t.sol`
-and `ConsumerVectorsV3.t.sol` replay every step against the real
+and `ConsumerVectorsV4.t.sol` replay every step against the real
 `FlopReceiptRoot` and the reference contracts. `builderCases` are off-chain
 and replayed by vitest only.
 

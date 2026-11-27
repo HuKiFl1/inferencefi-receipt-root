@@ -5,7 +5,7 @@ import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
 import {IServedRegistry} from "./IServedRegistry.sol";
 import {IUnservedAttestor} from "./IUnservedAttestor.sol";
 
-/// @title UnservedProofVerifier (reference, IF-D8 v0.3)
+/// @title UnservedProofVerifier (reference, IF-D8 v0.4)
 /// @notice Proves "channel unserved" from a FlopUnservedLeaf that sits in the same sorted-pair tree,
 ///         under the same EIP-712 ReceiptRoot, as flop-receipt-root's Settled leaves. It reads the
 ///         accepted roots from an unmodified FlopReceiptRoot v0.3.2 and applies its `verify` rules to

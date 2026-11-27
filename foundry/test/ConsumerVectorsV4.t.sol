@@ -8,11 +8,11 @@ import {ReceiptJobHook} from "../src/ReceiptJobHook.sol";
 import {UnservedProofVerifier} from "../src/UnservedProofVerifier.sol";
 import {Base} from "./Base.t.sol";
 
-/// Replays vectors/if-d8-v3.json against the unmodified vendored FlopReceiptRoot v0.3.2, the
+/// Replays vectors/if-d8-v4.json against the unmodified vendored FlopReceiptRoot v0.3.2, the
 /// UnservedProofVerifier and the reference consumers wired to it. Every step's revert selector
 /// must equal the vector's `selector`. `builderCases` are off-chain (the attesters' epoch builder)
 /// and are replayed by vitest only.
-contract ConsumerVectorsV3Test is Base {
+contract ConsumerVectorsV4Test is Base {
     string constant P = ".scenario.params";
 
     ReceiptJobHook hook;
@@ -24,7 +24,7 @@ contract ConsumerVectorsV3Test is Base {
     uint256 chain;
 
     function setUp() public {
-        _loadFrom("../vectors/if-d8-v3.json");
+        _loadFrom("../vectors/if-d8-v4.json");
         chain = _u(string.concat(P, ".evmChainId"));
     }
 

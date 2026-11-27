@@ -5,7 +5,7 @@ import {IUnservedAttestor} from "./IUnservedAttestor.sol";
 
 /// @notice STUB, kept for the v2 vectors. flop-receipt-root v0.3.2 has no unserved-channel
 ///         attestation (issue #4, question 1), so every reclaim through it fails closed.
-///         Superseded in v0.3 by `UnservedProofVerifier`, which needs the proposed unserved leaf kind.
+///         Superseded in v0.4 by `UnservedProofVerifier`, which needs the proposed unserved leaf kind.
 contract UnservedAttestorStub is IUnservedAttestor {
     error UnservedProofUnavailable();
 

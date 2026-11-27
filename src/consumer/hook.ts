@@ -18,7 +18,7 @@ export interface HookParams {
   /** Only this caller may tag jobs (the v4 PoolManager, in a real hook). */
   readonly poolManager: Hex;
   readonly pools: readonly PoolConfig[];
-  /** v0.3: record every tagged channel as served, so it can never be reclaimed (and refuse unserved ones). */
+  /** v0.4: record every tagged channel as served, so it can never be reclaimed (and refuse unserved ones). */
   readonly served?: ServedRegistry;
 }
 

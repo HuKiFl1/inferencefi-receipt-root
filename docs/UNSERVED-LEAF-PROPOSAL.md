@@ -73,7 +73,7 @@ would sit outside `freeze`.
 
 Vectors in the upstream format (MIT), if they help:
 
-- `vectors/if-d8-v3.json`: unserved leaf encodings, cross-kind cases, mixed
+- `vectors/if-d8-v4.json`: unserved leaf encodings, cross-kind cases, mixed
   trees with proofs for both kinds, `verify`-rule cases for the new kind,
   builder conformance cases, and a 67-step consumer scenario.
 - A reference verifier, replayed against an unmodified `FlopReceiptRoot`

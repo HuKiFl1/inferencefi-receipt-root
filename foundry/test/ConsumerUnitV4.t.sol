@@ -7,11 +7,11 @@ import {UnservedProofVerifier} from "../src/UnservedProofVerifier.sol";
 import {Base} from "./Base.t.sol";
 
 /// Fuzz and unit tests for UnservedProofVerifier against the unmodified FlopReceiptRoot v0.3.2.
-contract ConsumerUnitV3Test is Base {
+contract ConsumerUnitV4Test is Base {
     UnservedProofVerifier v;
 
     function setUp() public {
-        _loadFrom("../vectors/if-d8-v3.json");
+        _loadFrom("../vectors/if-d8-v4.json");
         _deployRoots(1_000);
         v = new UnservedProofVerifier(roots);
     }

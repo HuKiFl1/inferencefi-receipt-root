@@ -1,8 +1,8 @@
 /**
- * IF-D8 v0.3 vectors: the proposed FlopUnservedLeaf kind, in the same
+ * IF-D8 v0.4 vectors: the proposed FlopUnservedLeaf kind, in the same
  * sorted-pair tree and under the same EIP-712 ReceiptRoot as flop-receipt-root
  * v0.3.2's Settled leaves, and the UnservedProofVerifier that a reclaim uses.
- * As in v2, every expected outcome is written by hand and `buildVectorsV3`
+ * As in v2, every expected outcome is written by hand and `buildVectorsV4`
  * throws if a model disagrees. All identifiers are synthetic labels.
  */
 import {
@@ -675,10 +675,10 @@ function scenario() {
   };
 }
 
-export function buildVectorsV3() {
+export function buildVectorsV4() {
   return toJson({
     name: "inferencefi-receipt-root",
-    version: 3,
+    version: 4,
     format: {
       extends: "vectors/if-d8-v2.json (flop-receipt-root v0.3.2 format, unchanged)",
       status: "proposal: the unserved leaf kind is not part of flop-receipt-root v0.3.2",
@@ -707,6 +707,6 @@ export function buildVectorsV3() {
   });
 }
 
-export function serializeVectorsV3(): string {
-  return `${JSON.stringify(buildVectorsV3(), null, 2)}\n`;
+export function serializeVectorsV4(): string {
+  return `${JSON.stringify(buildVectorsV4(), null, 2)}\n`;
 }

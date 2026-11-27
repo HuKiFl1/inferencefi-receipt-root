@@ -3,6 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {FlopReceiptRoot} from "flop-receipt-root/FlopReceiptRoot.sol";
+import {IServedRegistry} from "../src/IServedRegistry.sol";
 import {ReceiptJobHook} from "../src/ReceiptJobHook.sol";
 
 /// @dev Replays the six published flop-receipt-root jobId vectors against
@@ -22,7 +23,7 @@ contract UpstreamJobIdTest is Test {
         models[0] = bytes32(uint256(3));
         ReceiptJobHook.PoolConfig[] memory pools = new ReceiptJobHook.PoolConfig[](1);
         pools[0] = ReceiptJobHook.PoolConfig(poolId, models);
-        hook = new ReceiptJobHook(roots, block.chainid, address(this), pools);
+        hook = new ReceiptJobHook(ReceiptJobHook.Deployment(roots, block.chainid, address(this), IServedRegistry(address(0))), pools);
     }
 
     function test_publishedJobIdVectors() public view {

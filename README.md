@@ -20,7 +20,7 @@ questions (tied to upstream
 [issue #4](https://github.com/xbtMelchizedek/flop-receipt-root/issues/4)) and
 the gaps are in [DESIGN.md](DESIGN.md).
 
-**v0.3** closes the reclaim gap (IF-F12) with a proposal: a second leaf kind,
+**v0.4** closes the reclaim gap (IF-F12) with a proposal: a second leaf kind,
 `FlopUnservedLeaf`, with its own typehash, in the **same** sorted-pair tree
 under the **same** `ReceiptRoot` as the Settled leaves. `UnservedProofVerifier`
 replaces `UnservedAttestorStub`, and a served/unserved registry stops a
@@ -32,14 +32,14 @@ suggestion to upstream in
 
 | Path | What it is |
 |---|---|
-| [`DESIGN.md`](DESIGN.md) | Design note v0.3: it adopts flop-receipt-root 19042c3 (v0.3.2 + normative jobId), lists what moved from v0.1, gives the consumer rules, trust, gaps, open questions and the threat model. §9 is the unserved-channel proof: the shared-tree decision, the leaf and typehash, the unserved condition, the dedupe key, epoch binding, the double-dip rules, the verifier and its threat model. |
+| [`DESIGN.md`](DESIGN.md) | Design note v0.4: it adopts flop-receipt-root 19042c3 (v0.3.2 + normative jobId), lists what moved from v0.1, gives the consumer rules, trust, gaps, open questions and the threat model. §9 is the unserved-channel proof: the shared-tree decision, the leaf and typehash, the unserved condition, the dedupe key, epoch binding, the double-dip rules, the verifier and its threat model. |
 | [`docs/UNSERVED-LEAF-PROPOSAL.md`](docs/UNSERVED-LEAF-PROPOSAL.md) | Short suggestion to the upstream maintainer: the unserved leaf kind as an idea, with costs and questions. |
 | `src/format/` | TypeScript port of the upstream format: Settlement leaf, sorted-pair tree and proofs, EIP-712 root message, a model of `FlopReceiptRoot`, and the hookData codec. It is byte-identical to the upstream fixture. `unserved.ts` adds the proposed unserved leaf, its attestation codec and a mixed-epoch builder. |
-| `src/consumer/` | Reference models of the hook (jobId is the event key; the leaf hash is the proof input), AgentRewards (IF-F11, with a dedupe switch), OmerMinter (IF-F12: redeem by Settled leaf, reclaim through an unserved attestor) and `UnservedProofVerifierModel` (v0.3). The v0.2 stub is kept for the v2 vectors. |
-| `foundry/src/` | The same consumers as Solidity reference contracts, built on the vendored `FlopReceiptRoot`, plus `UnservedProofVerifier.sol` and `IServedRegistry.sol` (v0.3). |
+| `src/consumer/` | Reference models of the hook (jobId is the event key; the leaf hash is the proof input), AgentRewards (IF-F11, with a dedupe switch), OmerMinter (IF-F12: redeem by Settled leaf, reclaim through an unserved attestor) and `UnservedProofVerifierModel` (v0.4). The v0.2 stub is kept for the v2 vectors. |
+| `foundry/src/` | The same consumers as Solidity reference contracts, built on the vendored `FlopReceiptRoot`, plus `UnservedProofVerifier.sol` and `IServedRegistry.sol` (v0.4). |
 | `foundry/test/` | Replays both vector files against the real `FlopReceiptRoot` and the reference contracts, plus fuzz tests of the consumer and verifier rules. |
 | `vectors/if-d8-v2.json` | Shared vectors in the upstream format: leaves, trees, adversarial proofs, `verify`, hookData and jobId cases, and a 109-step hook, rewards and minter scenario. Each step has its Solidity revert selector. jobId cases use the upstream TAG; `tests/upstream.test.ts` also replays the six published flop-receipt-root jobId vectors. |
-| `vectors/if-d8-v3.json` | v0.3 vectors: unserved leaves, cross-kind cases, mixed trees, builder conformance cases, `verify` rules and attestation bytes for the new kind, and a 67-step scenario with honest and contradicting epochs (positive and negative cases, each with its revert selector). |
+| `vectors/if-d8-v4.json` | v0.4 vectors: unserved leaves, cross-kind cases, mixed trees, builder conformance cases, `verify` rules and attestation bytes for the new kind, and a 67-step scenario with honest and contradicting epochs (positive and negative cases, each with its revert selector). |
 | `vendor/flop-receipt-root/` | Vendored upstream 19042c3 (contracts, Foundry tests, epoch and jobId fixtures, licence; forge-std as a submodule). See [`VENDORED.md`](vendor/flop-receipt-root/VENDORED.md). |
 | `tests/` | vitest: upstream cross-check, format and consumer property tests (fast-check), vector replay, and mutation tests. |
 
@@ -54,7 +54,7 @@ npm ci                    # or: npm install
 npm test                  # vitest
 npm run typecheck
 npm run build             # emits dist/
-npm run vectors           # regenerates vectors/if-d8-v2.json and if-d8-v3.json (byte-identical)
+npm run vectors           # regenerates vectors/if-d8-v2.json and if-d8-v4.json (byte-identical)
 npm run forge             # both Foundry suites:
 npm run forge:consumers   #   cd foundry && forge test
 npm run forge:upstream    #   cd vendor/flop-receipt-root && forge test
@@ -62,13 +62,13 @@ npm run check             # typecheck + vitest + both Foundry suites
 ```
 
 Property tests run 100 cases each. Run more with `PROPERTY_RUNS=1000 npm test`.
-`tests/vectors.test.ts` and `tests/vectors-v3.test.ts` fail if the committed
+`tests/vectors.test.ts` and `tests/vectors-v4.test.ts` fail if the committed
 JSON differs from what the generators produce.
 
 `tests/mutation.test.ts` applies 61 single-point bugs to a copy of `src/`, for
 example a single-hashed leaf, an unsorted pair hash, `verify` ignoring the
 genesis or the block range, no spent set, reclaim on a stale root, a timeout
-off by one, or owed rounded up. The v0.3 bugs include an unserved leaf without
+off by one, or owed rounded up. The v0.4 bugs include an unserved leaf without
 its typehash, no served check, a global spend nullifier, a record epoch after
 the checkpoint, the hook or redeem not recording served, and a failed reclaim
 not rolled back. Each mutant must make the v2 or v3 vector replay fail, and
@@ -77,7 +77,7 @@ the unmutated copy must pass.
 ## What this does not solve
 
 - **Reclaim of unserved escrow cannot be proven** from flop-receipt-root
-  v0.3.2 as it is. v0.3 proposes the missing unserved leaf kind and ships a
+  v0.3.2 as it is. v0.4 proposes the missing unserved leaf kind and ships a
   verifier for it, but upstream does not emit those leaves yet.
 - **A zero-compute Settled leaf strands its lock**: redeem refuses it, and
   reclaim is refused because the channel has a Settled leaf (DESIGN.md §9.8).

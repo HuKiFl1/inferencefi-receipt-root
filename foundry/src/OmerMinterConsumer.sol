@@ -60,7 +60,7 @@ contract OmerMinterConsumer {
     /// @notice Flop `W`: challenge window.
     uint64 public immutable CHALLENGE_WINDOW_BLOCKS;
     ReclaimPolicy public immutable RECLAIM_POLICY;
-    /// @notice v0.3: a redeemed channel is recorded served here (zero address: not wired).
+    /// @notice v0.4: a redeemed channel is recorded served here (zero address: not wired).
     IServedRegistry public immutable SERVED;
 
     mapping(bytes32 lockId => LockInput) internal _locks;

@@ -67,7 +67,7 @@ export interface UnservedFacts {
  * The missing piece for reclaim. A Settled-only root cannot show that a
  * channel was NOT served: no leaf proves an absence. Something else has to
  * attest "as of epoch e's checkpoint, channel c has no Settled event and its
- * last finalized state is (h, owed)". v0.3 proposes an unserved leaf kind for
+ * last finalized state is (h, owed)". v0.4 proposes an unserved leaf kind for
  * this (DESIGN.md §9); `UnservedProofVerifierModel` verifies it.
  */
 export interface UnservedAttestor {
@@ -80,7 +80,7 @@ export interface UnservedAttestor {
   checkpoint?(): () => void;
 }
 
-/** STUB, kept for the v2 vectors. Superseded by `UnservedProofVerifierModel` (v0.3). */
+/** STUB, kept for the v2 vectors. Superseded by `UnservedProofVerifierModel` (v0.4). */
 export const UNSERVED_ATTESTOR_STUB: UnservedAttestor = {
   verifyUnserved() {
     fail(ErrorCode.UnservedProofUnavailable, "no completeness / unserved attestation exists for flop-receipt-root v0.3.2");
